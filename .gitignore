@@ -1,0 +1,32 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# PHP / Laravel
+/apps/api/vendor/
+/apps/api/storage/*.key
+/apps/api/.phpunit.result.cache
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+
+# Flutter / Dart
+.dart_tool/
+build/
+*.iml
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Logs
+*.log
