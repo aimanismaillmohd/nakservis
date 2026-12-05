@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'otp' => [
+        // 'log' writes codes to the application log (development only).
+        // Add an SMS provider driver before going live.
+        'driver' => env('OTP_DRIVER', 'log'),
+        'ttl_minutes' => (int) env('OTP_TTL_MINUTES', 5),
+        'max_attempts' => (int) env('OTP_MAX_ATTEMPTS', 5),
+        'resend_cooldown_seconds' => (int) env('OTP_RESEND_COOLDOWN_SECONDS', 60),
+    ],
+
 ];

@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\VerificationStatus;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class SupplierProfile extends Model
+{
+    use HasUuids;
+
+    public const IDENTITY_FIELDS = ['business_name', 'business_type', 'ssm_number'];
+
+    protected $fillable = [
+        'user_id', 'business_name', 'business_type', 'ssm_number', 'contact_name', 'service_area', 'bio',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'verification_status' => VerificationStatus::class,
+            'submitted_at' => 'datetime',
+            'verified_at' => 'datetime',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function services(): BelongsToMany
+    {
+        return $this->belongsToMany(Service::class, 'supplier_services')
+            ->using(SupplierService::class)
+            ->withTimestamps();
+    }
+
+    public function availabilities(): HasMany
+    {
+        return $this->hasMany(SupplierAvailability::class)->orderBy('day_of_week')->orderBy('start_time');
+    }
+}

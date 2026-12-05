@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\SupplierProfile;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin SupplierProfile */
+class SupplierProfileResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'business_name' => $this->business_name,
+            'business_type' => $this->business_type,
+            'ssm_number' => $this->ssm_number,
+            'contact_name' => $this->contact_name,
+            'service_area' => $this->service_area,
+            'bio' => $this->bio,
+            'verification_status' => $this->verification_status->value,
+            'submitted_at' => $this->submitted_at?->toIso8601String(),
+            'verified_at' => $this->verified_at?->toIso8601String(),
+            'rejection_reason' => $this->rejection_reason,
+            'services' => ServiceResource::collection($this->whenLoaded('services')),
+            'availability' => AvailabilityResource::collection($this->whenLoaded('availabilities')),
+            'phone' => $this->whenLoaded('user', fn () => $this->user->phone),
+        ];
+    }
+}
