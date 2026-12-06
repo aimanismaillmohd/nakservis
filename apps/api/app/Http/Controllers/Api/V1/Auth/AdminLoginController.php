@@ -31,7 +31,8 @@ class AdminLoginController extends Controller
         $user->forceFill(['last_login_at' => now()])->save();
 
         return response()->json([
-            'token' => $user->createToken($data['device_name'])->plainTextToken,
+            // Admin tokens expire after 8 hours; phone app tokens stay until logout.
+            'token' => $user->createToken($data['device_name'], ['*'], now()->addHours(8))->plainTextToken,
             'token_type' => 'Bearer',
             'user' => UserResource::make($user),
         ]);

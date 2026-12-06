@@ -7,7 +7,7 @@ Service marketplace platform: Customer App, Supplier App, Admin Dashboard and a 
 | `apps/api` | Backend REST API | Laravel 13, PHP 8.5, PostgreSQL 17 |
 | `apps/customer` | Customer mobile app | Flutter (Sprint 1) |
 | `apps/supplier` | Supplier mobile app | Flutter (Sprint 1) |
-| `apps/admin` | Admin dashboard | Next.js (Sprint 1) |
+| `apps/admin` | Admin dashboard | Next.js 16 — see [apps/admin/README.md](apps/admin/README.md) |
 | `docs/` | Architecture, database, decisions (ADRs) | Markdown |
 | `infrastructure/` | Deployment and database ops | — |
 
@@ -46,6 +46,17 @@ Health check: `curl http://127.0.0.1:8000/api/health`
 (returns HTTP 200 `"database": "connected"`, or HTTP 503 if PostgreSQL is down)
 
 Tests: `php artisan test` (uses the `nakservis_test` database)
+
+## Run the admin dashboard
+
+With the API running on port 8000:
+
+```bash
+cd apps/admin
+cp .env.example .env.local
+npm install
+npm run dev                 # http://localhost:3000
+```
 
 ## Rules
 - Never commit `.env` or any secret.

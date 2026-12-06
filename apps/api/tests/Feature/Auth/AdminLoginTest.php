@@ -16,6 +16,8 @@ class AdminLoginTest extends TestCase
 
         $this->postJson('/api/v1/auth/admin/login', ['email' => $admin->email, 'password' => 'password', 'device_name' => 'dashboard'])
             ->assertOk()->assertJsonPath('user.role', 'admin')->assertJsonStructure(['token']);
+
+        $this->assertTrue($admin->tokens()->sole()->expires_at->between(now()->addHours(7), now()->addHours(9)));
     }
 
     public function test_wrong_password_is_rejected(): void
