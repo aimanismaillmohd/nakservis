@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Customer;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BookingResource;
+use App\Models\Area;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Service;
@@ -14,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
@@ -48,6 +50,13 @@ class BookingController extends Controller
         ], [
             'service_id.in' => 'This service is not available.',
         ]);
+
+        $area = Area::findOrFail($data['area_id']);
+        if (! $area->is_open) {
+            throw ValidationException::withMessages([
+                'area_id' => "NAKservis! is coming soon to {$area->name}. We are not taking bookings there yet.",
+            ]);
+        }
 
         $user = $request->user();
         if (blank($user->customerProfile?->full_name)) {

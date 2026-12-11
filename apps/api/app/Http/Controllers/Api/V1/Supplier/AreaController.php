@@ -18,11 +18,11 @@ class AreaController extends Controller
         return AreaResource::collection($profile->areas()->ordered()->get());
     }
 
-    /** PUT /api/v1/supplier/areas — replaces the areas covered. */
+    /** PUT /api/v1/supplier/areas — replaces the districts covered. Unopened districts are allowed: bookings start when they open. */
     public function update(Request $request): AnonymousResourceCollection
     {
         $data = $request->validate([
-            'area_ids' => ['present', 'array', 'max:60'],
+            'area_ids' => ['present', 'array', 'max:200'],
             'area_ids.*' => ['uuid', 'distinct', Rule::exists('areas', 'id')->where('is_active', true)],
         ]);
 

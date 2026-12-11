@@ -297,5 +297,17 @@ void main() {
       expect(groups.first.$2.map((a) => a.name), ['Cheras', 'Setapak']);
       expect(const Area(id: 'p', state: 'Putrajaya', name: 'Putrajaya', slug: 'p').label, 'Putrajaya');
     });
+
+    test('districts that are not open are parsed and their states listed last', () {
+      final muar = Area.fromJson(
+          {'id': 'm', 'state': 'Johor', 'name': 'Muar', 'slug': 'johor-muar', 'is_open': false});
+      final petaling = Area.fromJson(
+          {'id': 'p', 'state': 'Selangor', 'name': 'Petaling', 'slug': 'selangor-petaling', 'is_open': true});
+      final older = Area.fromJson({'id': 'o', 'state': 'Kedah', 'name': 'Kulim', 'slug': 'kedah-kulim'});
+      expect(muar.isOpen, isFalse);
+      expect(petaling.isOpen, isTrue);
+      expect(older.isOpen, isTrue, reason: 'responses without is_open come from before districts could be closed');
+      expect(groupAreasOpenFirst([muar, petaling]).map((g) => g.$1), ['Selangor', 'Johor']);
+    });
   });
 }

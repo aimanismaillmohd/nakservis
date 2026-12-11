@@ -32,6 +32,9 @@ const tones: Record<string, string> = {
   rejected: "bg-[#FEF3F2] text-[#912018]",
   suspended: "bg-[#FEF3F2] text-[#912018]",
   hidden: "bg-[#EEF1F3] text-[#3D4F5C]",
+  // Districts
+  open: "bg-[#E6F3F0] text-[#075C4C]",
+  coming_soon: "bg-[#FDF1D8] text-[#7A4F00]",
   // Bookings and invitations
   matching: "bg-[#FDF1D8] text-[#7A4F00]",
   accepted: "bg-[#E6F3F0] text-[#075C4C]",

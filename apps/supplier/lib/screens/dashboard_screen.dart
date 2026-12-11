@@ -178,6 +178,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           final serviceCount = profile.services?.length ?? 0;
           final slotCount = profile.availability?.length ?? 0;
           final areaCount = profile.areas?.length ?? 0;
+          final openAreaCount = profile.areas?.where((a) => a.isOpen).length ?? 0;
           final ready = detailsDone && serviceCount > 0 && areaCount > 0;
           final approved = status == VerificationStatus.approved;
 
@@ -190,6 +191,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 if (approved && areaCount == 0) ...[
                   const SizedBox(height: 12),
                   const ErrorNotice('Choose the areas you cover below, or you will not receive any bookings.'),
+                ],
+                if (approved && areaCount > 0 && openAreaCount == 0) ...[
+                  const SizedBox(height: 12),
+                  const ErrorNotice(
+                    'None of your areas are open for bookings yet. You will get invitations once NAKservis! opens '
+                    'one of them, or add an open area below.',
+                  ),
                 ],
                 if (approved) ...[
                   const SizedBox(height: 20),

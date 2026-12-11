@@ -157,11 +157,11 @@ export function AddAreaForm({ action, states }: { action: Action; states: string
           <datalist id="area-states">{states.map((s) => <option key={s} value={s} />)}</datalist>
         </label>
         <label className="flex min-w-48 flex-1 flex-col gap-1.5 text-sm font-semibold text-[#0F2A3D]">
-          Area name
-          <input name="name" required maxLength={100} className={input} placeholder="e.g. Semenyih" />
+          District
+          <input name="name" required maxLength={100} className={input} placeholder="e.g. Kuala Langat" />
         </label>
       </div>
-      <div><button disabled={pending} className={btn.primary}>{pending ? "Adding…" : "Add area"}</button></div>
+      <div><button disabled={pending} className={btn.primary}>{pending ? "Adding…" : "Add district"}</button></div>
       <Feedback state={state} />
     </form>
   );

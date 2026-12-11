@@ -4,7 +4,7 @@ import 'package:nakservis_core/nakservis_core.dart';
 import '../app.dart';
 import '../supplier_api.dart';
 
-/// Tick the areas this supplier takes jobs in. Bookings are matched on these.
+/// Tick the districts this supplier takes jobs in. Bookings are matched on these, once a district is open.
 class AreasScreen extends StatefulWidget {
   const AreasScreen({super.key});
 
@@ -16,6 +16,9 @@ class _AreasScreenState extends State<AreasScreen> {
   late Future<List<Area>> _future;
   late final Set<String> _saved;
   final Set<String> _selected = {};
+
+  /// States shown open. Starts with the states that hold a saved choice or an open district.
+  final Set<String> _expanded = {};
   String? _error;
   bool _saving = false;
 
@@ -32,6 +35,9 @@ class _AreasScreenState extends State<AreasScreen> {
     _selected
       ..clear()
       ..addAll(_saved.where(active.contains));
+    _expanded
+      ..clear()
+      ..addAll(all.where((a) => a.isOpen || _selected.contains(a.id)).map((a) => a.state));
     return all;
   });
 
@@ -87,11 +93,12 @@ class _AreasScreenState extends State<AreasScreen> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
               const Text(
-                "You'll be offered bookings in these areas, on days you have working hours.",
+                "Tick the districts you work in. You'll be offered bookings in open districts, on days you have "
+                'working hours. Districts marked "Coming soon" take no bookings yet, but you can choose them now.',
                 style: TextStyle(color: NakColors.muted, fontSize: 14, height: 1.45),
               ),
               const SizedBox(height: 12),
-              for (final (state, areas) in groupAreasByState(snap.data!))
+              for (final (state, areas) in groupAreasOpenFirst(snap.data!))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Card(
@@ -102,17 +109,25 @@ class _AreasScreenState extends State<AreasScreen> {
                           state: state,
                           count: areas.where((a) => _selected.contains(a.id)).length,
                           total: areas.length,
+                          openCount: areas.where((a) => a.isOpen).length,
+                          expanded: _expanded.contains(state),
+                          onToggle: () => setState(
+                            () => _expanded.contains(state) ? _expanded.remove(state) : _expanded.add(state),
+                          ),
                           onAll: (on) => _toggleState(areas, on),
                         ),
-                        const Divider(),
-                        for (final a in areas)
-                          CheckboxListTile(
-                            value: _selected.contains(a.id),
-                            onChanged: (v) =>
-                                setState(() => (v ?? false) ? _selected.add(a.id) : _selected.remove(a.id)),
-                            title: Text(a.name),
-                            controlAffinity: ListTileControlAffinity.leading,
-                          ),
+                        if (_expanded.contains(state)) ...[
+                          const Divider(),
+                          for (final a in areas)
+                            CheckboxListTile(
+                              value: _selected.contains(a.id),
+                              onChanged: (v) =>
+                                  setState(() => (v ?? false) ? _selected.add(a.id) : _selected.remove(a.id)),
+                              title: Text(a.name),
+                              secondary: a.isOpen ? null : const ComingSoonLabel(),
+                              controlAffinity: ListTileControlAffinity.leading,
+                            ),
+                        ],
                       ],
                     ),
                   ),
@@ -148,27 +163,61 @@ class _AreasScreenState extends State<AreasScreen> {
 }
 
 class _StateHeader extends StatelessWidget {
-  const _StateHeader({required this.state, required this.count, required this.total, required this.onAll});
+  const _StateHeader({
+    required this.state,
+    required this.count,
+    required this.total,
+    required this.openCount,
+    required this.expanded,
+    required this.onToggle,
+    required this.onAll,
+  });
 
   final String state;
   final int count;
   final int total;
+  final int openCount;
+  final bool expanded;
+  final VoidCallback onToggle;
   final void Function(bool on) onAll;
 
   @override
   Widget build(BuildContext context) {
     final all = count == total;
+    final open = openCount == 0 ? 'coming soon' : '$openCount open';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(state, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                Text('$count of $total selected', style: const TextStyle(color: NakColors.muted, fontSize: 13)),
-              ],
+            child: Semantics(
+              button: true,
+              expanded: expanded,
+              child: InkWell(
+                onTap: onToggle,
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
+                  child: Row(
+                    children: [
+                      Icon(expanded ? Icons.expand_less : Icons.expand_more, color: NakColors.muted),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(state, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                            Text(
+                              '$count of $total selected · $open',
+                              style: const TextStyle(color: NakColors.muted, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
           TextButton(

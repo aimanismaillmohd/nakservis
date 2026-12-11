@@ -26,15 +26,7 @@
 2. ~~Install Flutter and build the Customer app.~~ Done.
 3. ~~Build the Supplier app.~~ Done.
 4. ~~Sprint 2: booking and supplier matching.~~ Done, pull request #4 (rules in `docs/decisions/0004-booking-and-matching.md`).
-5. **Areas for all of Malaysia** (requested 12 Dec 2026; not started). Original request:
-   "Tukar senarai kawasan supaya liputi seluruh Malaysia, disusun ikut negeri dan daerah. Tambah status dibuka atau belum
-   dibuka untuk setiap kawasan, dan tunjuk mesej 'akan datang' kepada customer di kawasan yang belum dibuka. Admin boleh
-   buka kawasan dari halaman Areas."
-   - Decided: **districts only** (state › district, about 160 districts). Kuala Lumpur, Putrajaya, Labuan and Perlis are one entry each.
-   - Plan: a new "open" status beside "hidden"; booking an unopened district is refused; the Customer app shows unopened
-     districts as "Coming soon"; suppliers may tick unopened districts (no bookings until opened); the admin Areas page groups
-     by state with Open / Close buttons and how many suppliers cover each district (audited).
-   - Move the current Klang Valley areas, their supplier choices and bookings onto the matching districts, which start open.
+5. ~~Areas for all of Malaysia.~~ Done: 161 districts, open or "coming soon", opened from the admin Areas page (`docs/decisions/0005-malaysia-districts.md`).
 6. **Sprint 3: quotations and payment.** The accepted supplier sends an itemised quotation, the customer approves it and pays.
    Needs your decisions first: payment provider (e.g. FPX via a Malaysian gateway), platform commission rate, and when suppliers are paid.
 7. Soon: **push notifications** so suppliers hear about invitations without opening the app (2-hour expiry makes this important).
@@ -45,6 +37,7 @@
 - Supplier **documents** (MyKad, SSM certificate) need a PDPA review before collecting them.
 - **Contact sharing (PDPA):** after a supplier accepts, customer and supplier see each other's phone number, and the supplier sees the address. Confirm this in the PDPA review.
 - Payment provider and commission rate (needed for Sprint 3).
+- Which districts to **open next** (admin Areas page; each shows how many approved suppliers cover it). The Sabah and Sarawak district lists should be checked against the current gazettes.
 - Bahasa Melayu text for the apps: who writes the translations? (The app is English for now; the language choice is saved.)
 - To try the apps on a real iPhone/Android simulator you need **Xcode** (App Store, ~15 GB) or **Android Studio**. The browser preview works without them.
 - Optional: install VS Code with `brew install --cask visual-studio-code`.
@@ -94,4 +87,4 @@ In `apps/api/.env`, set `DB_USERNAME` to your Mac username (`aismail42`).
 
 ## How to continue with Claude
 Open a new Claude Code session **in the cloned `nakservis` folder** and say:
-> "Read docs/NEXT-STEPS.md and continue NAKservis from step 5."
+> "Read docs/NEXT-STEPS.md and continue NAKservis from step 6."

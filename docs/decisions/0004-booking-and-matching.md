@@ -6,7 +6,7 @@
 ## Decisions
 | Area | Decision | Decided by |
 |---|---|---|
-| Location | A fixed **area list** (state › area). Customers pick one area per booking; suppliers tick the areas they cover. Admins add and hide areas. Starts with 25 Klang Valley areas | Owner |
+| Location | A fixed **area list** (state › area). Customers pick one area per booking; suppliers tick the areas they cover. Admins add and hide areas. Starts with 25 Klang Valley areas. **Replaced by ADR 0005:** every district in Malaysia, opened one by one | Owner |
 | Inviting suppliers | **One at a time.** If the supplier declines or lets it expire, the next matching supplier is invited | Owner |
 | Invitation time | **2 hours**, but never past midnight at the start of the preferred day | Owner (cap: assumption) |
 | Visit time | Customer picks a **date only** (tomorrow up to 14 days ahead). The supplier proposes the time when accepting, inside their working hours that day | Owner |

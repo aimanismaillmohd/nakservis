@@ -66,7 +66,9 @@ export default async function SupplierPage({ params }: PageProps<"/suppliers/[id
           <h2 className="mb-3 mt-8 font-bold">Areas covered</h2>
           <div className="flex flex-wrap gap-2">
             {s.areas?.length ? s.areas.map((a) => (
-              <span key={a.id} className="rounded-full bg-[#EAF0F6] px-3 py-1.5 text-sm font-semibold text-[#1F3A52]">{a.name}, {a.state}</span>
+              <span key={a.id} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${a.is_open ? "bg-[#EAF0F6] text-[#1F3A52]" : "bg-[#FDF1D8] text-[#7A4F00]"}`}>
+                {a.name === a.state ? a.name : `${a.name}, ${a.state}`}{a.is_open ? "" : " · coming soon"}
+              </span>
             )) : <span className="text-sm text-[#5B6B78]">None selected. This supplier will not receive bookings.</span>}
           </div>
 

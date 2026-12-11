@@ -25,9 +25,9 @@ class DemoSeeder extends Seeder
         $this->call([CatalogueSeeder::class, AreaSeeder::class]);
 
         $suppliers = [
-            ['Kilat Electrical Works', 'Rahman Yusof', 'Petaling Jaya', 'company', '202301012345', VerificationStatus::Pending, ['electrical-wiring-check', 'electrical-power-trip-troubleshooting'], ['selangor-petaling-jaya', 'selangor-subang-jaya']],
-            ['Bersih Home Cleaning', 'Nurul Huda', 'Shah Alam', 'individual', null, VerificationStatus::Pending, ['cleaning-general-house-cleaning', 'cleaning-move-in-move-out-cleaning'], ['selangor-shah-alam', 'selangor-klang']],
-            ['Ahmad Cool Services', 'Ahmad Zaki', 'Kuala Lumpur', 'company', '201901098765', VerificationStatus::Approved, ['aircond-chemical-wash', 'aircond-general-servicing', 'aircond-gas-top-up'], ['kuala-lumpur-cheras', 'kuala-lumpur-wangsa-maju', 'kuala-lumpur-setapak', 'selangor-ampang']],
+            ['Kilat Electrical Works', 'Rahman Yusof', 'Petaling Jaya', 'company', '202301012345', VerificationStatus::Pending, ['electrical-wiring-check', 'electrical-power-trip-troubleshooting'], ['selangor-petaling']],
+            ['Bersih Home Cleaning', 'Nurul Huda', 'Shah Alam', 'individual', null, VerificationStatus::Pending, ['cleaning-general-house-cleaning', 'cleaning-move-in-move-out-cleaning'], ['selangor-petaling', 'selangor-klang']],
+            ['Ahmad Cool Services', 'Ahmad Zaki', 'Kuala Lumpur', 'company', '201901098765', VerificationStatus::Approved, ['aircond-chemical-wash', 'aircond-general-servicing', 'aircond-gas-top-up'], ['kuala-lumpur', 'selangor-hulu-langat', 'selangor-gombak']],
             ['Paip Pro Plumbing', 'Lim Wei Jie', 'Cheras', 'company', null, VerificationStatus::Draft, [], []],
         ];
 

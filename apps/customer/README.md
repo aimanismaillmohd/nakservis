@@ -12,7 +12,7 @@ Flutter app for customers. Sprint 1 screens:
 | Category | The category's services |
 | Services | All services, with search by name |
 | Service details | Description and **Book this service** |
-| Book a service | Area (searchable list), address, preferred date (tomorrow to 14 days ahead), note for the supplier |
+| Book a service | District (searchable, by state; districts not open yet show "Coming soon" and cannot be chosen), address, preferred date (tomorrow to 14 days ahead), note for the supplier |
 | Booking details | Status (finding a supplier / confirmed / no supplier / cancelled), supplier name and phone once confirmed, cancel. Checks for a supplier every 20 seconds |
 | My bookings | All bookings; open ones also show on Home |
 | Account | Profile summary, edit profile, sign out |
