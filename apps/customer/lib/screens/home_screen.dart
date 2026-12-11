@@ -1,0 +1,265 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:nakservis_core/nakservis_core.dart';
+
+import '../app.dart';
+import '../category_icons.dart';
+import 'account_screen.dart';
+import 'category_screen.dart';
+import 'services_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late Future<List<ServiceCategory>> _categories;
+
+  @override
+  void initState() {
+    super.initState();
+    _categories = AppServices.of(context).catalogue.categories();
+  }
+
+  Future<void> _reload() async {
+    final next = AppServices.of(context).catalogue.categories();
+    setState(() => _categories = next);
+    await next.then((_) {}, onError: (_) {});
+  }
+
+  void _search(String query) {
+    if (query.trim().isEmpty) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ServicesScreen(initialQuery: query.trim())));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final user = SessionScope.of(context).user;
+    final firstName = (user?.customerProfile?.fullName ?? user?.name ?? '').trim().split(RegExp(r'\s+')).first;
+
+    return Scaffold(
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _reload,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const NakLogo(),
+                        const SizedBox(height: 2),
+                        Text(
+                          firstName.isEmpty ? 'What needs fixing today?' : 'Hi $firstName, what needs fixing today?',
+                          style: text.bodyMedium?.copyWith(color: NakColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _AvatarButton(
+                    name: user?.customerProfile?.fullName ?? user?.name,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => const AccountScreen()),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              TextField(
+                textInputAction: TextInputAction.search,
+                onSubmitted: _search,
+                decoration: const InputDecoration(
+                  hintText: 'Search services, e.g. chemical wash',
+                  prefixIcon: Icon(Icons.search),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(child: Text('Services', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => const ServicesScreen()),
+                    ),
+                    child: const Text('See all'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              FutureBuilder<List<ServiceCategory>>(
+                future: _categories,
+                builder: (context, snap) {
+                  if (snap.hasError) {
+                    final e = snap.error;
+                    return SizedBox(
+                      height: 220,
+                      child: LoadError(
+                        message: e is ApiException ? e.message : 'Could not load services.',
+                        onRetry: _reload,
+                      ),
+                    );
+                  }
+                  if (!snap.hasData) {
+                    return const SizedBox(height: 220, child: Center(child: CircularProgressIndicator()));
+                  }
+                  final categories = snap.data!;
+                  if (categories.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: Text('No services are available yet. Please check back soon.', textAlign: TextAlign.center),
+                    );
+                  }
+                  return GridView.count(
+                    crossAxisCount: 3,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 0.95,
+                    children: [for (final c in categories) _CategoryTile(category: c)],
+                  );
+                },
+              ),
+              const SizedBox(height: 24),
+              const _HowItWorks(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AvatarButton extends StatelessWidget {
+  const _AvatarButton({required this.name, required this.onPressed});
+
+  final String? name;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = (name ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final initials = parts.take(2).map((p) => p[0].toUpperCase()).join();
+    return Tooltip(
+      message: 'Account',
+      child: Semantics(
+        button: true,
+        label: 'Account',
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const CircleBorder(),
+          child: CircleAvatar(
+            radius: 22,
+            backgroundColor: NakColors.navy,
+            foregroundColor: Colors.white,
+            child: initials.isEmpty
+                ? const Icon(Icons.person_outline)
+                : Text(initials, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({required this.category});
+
+  final ServiceCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => CategoryScreen(category: category)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: NakColors.primaryTint, borderRadius: BorderRadius.circular(12)),
+                child: Icon(categoryIcon(category.icon), color: NakColors.primary),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                category.name,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks();
+
+  static const _steps = [
+    ('Book', 'Tell us what you need and when.'),
+    ('Approve a quotation', 'A verified supplier sends a clear price.'),
+    ('Pay securely', 'The supplier is paid only after you confirm the job.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('How NAKservis! works', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            for (final (i, (title, body)) in _steps.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 26,
+                      height: 26,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(color: NakColors.amberTint, shape: BoxShape.circle),
+                      child: Text(
+                        '${i + 1}',
+                        style: const TextStyle(color: NakColors.amberText, fontSize: 13, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(children: [
+                          TextSpan(text: '$title ', style: const TextStyle(fontWeight: FontWeight.w700, color: NakColors.navy)),
+                          TextSpan(text: body),
+                        ]),
+                        style: const TextStyle(fontSize: 13, height: 1.45, color: NakColors.body),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
