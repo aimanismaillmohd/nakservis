@@ -1,0 +1,48 @@
+# NAKservis! Customer app
+
+Flutter app for customers. Sprint 1 screens:
+
+| Screen | What it does |
+|---|---|
+| Welcome | What NAKservis! is; "Get started" |
+| Phone | Malaysian mobile number, checked on the phone before sending |
+| Code (OTP) | 6-digit SMS code, auto-submits, resend countdown |
+| Profile | Name (required), email (optional), language (Bahasa Melayu / English). Shown right after sign-up, and editable later from Account |
+| Home | Greeting, search, category grid, "How NAKservis! works" |
+| Category | The category's services |
+| Services | All services, with search by name |
+| Service details | Description; booking button says "coming soon" until Sprint 2 |
+| Account | Profile summary, edit profile, sign out |
+
+Shared code (API client, sign-in, theme, phone and code screens) lives in
+[`packages/nakservis_core`](../../packages/nakservis_core) and is reused by the Supplier app.
+
+## Run it
+
+Start the API first (see the root README), then:
+
+```bash
+cd apps/customer
+flutter pub get
+flutter run -d web-server --web-port 5173     # open http://127.0.0.1:5173 in any browser
+```
+
+Sign in with any Malaysian mobile number; the code appears in
+`apps/api/storage/logs/laravel.log` (search `[OTP]`).
+
+Other devices need their own tools: iPhone simulator needs Xcode; Android emulator needs Android Studio
+and the API address `--dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1`.
+
+## Tests
+
+```bash
+flutter analyze && flutter test
+(cd ../../packages/nakservis_core && flutter test)
+```
+
+`test/customer_flow_test.dart` walks sign-up → profile → home → category → service, a returning
+customer's search, and the offline launch screen, against a fake API.
+
+## Not in Sprint 1
+- App text is English only; the language choice is saved for SMS and notifications. Full Bahasa Melayu text comes later.
+- Booking, quotations and payment (Sprint 2 onwards).

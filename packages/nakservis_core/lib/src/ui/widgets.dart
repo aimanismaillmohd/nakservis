@@ -1,0 +1,119 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../auth/session.dart';
+import 'theme.dart';
+
+/// Makes the [Session] available to every screen below it.
+class SessionScope extends InheritedNotifier<Session> {
+  const SessionScope({super.key, required Session session, required super.child}) : super(notifier: session);
+
+  static Session of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<SessionScope>();
+    assert(scope != null, 'No SessionScope above this widget');
+    return scope!.notifier!;
+  }
+
+  /// Without listening for changes; for callbacks.
+  static Session read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<SessionScope>()!.notifier!;
+}
+
+/// The "NAKservis!" wordmark.
+class NakLogo extends StatelessWidget {
+  const NakLogo({super.key, this.size = 26});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.headlineSmall?.copyWith(
+          fontSize: size,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+          color: NakColors.navy,
+        );
+    return Semantics(
+      label: 'NAKservis!',
+      excludeSemantics: true,
+      child: Text.rich(
+        TextSpan(text: 'NAK', children: [
+          TextSpan(text: 'servis!', style: style?.copyWith(color: NakColors.primary)),
+        ]),
+        style: style,
+      ),
+    );
+  }
+}
+
+/// A filled button that shows a spinner and ignores taps while [loading].
+class PrimaryButton extends StatelessWidget {
+  const PrimaryButton({super.key, required this.label, required this.onPressed, this.loading = false});
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton(
+      onPressed: loading ? null : onPressed,
+      child: loading
+          ? const SizedBox.square(
+              dimension: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+            )
+          : Text(label),
+    );
+  }
+}
+
+/// A red notice box for errors that are not tied to one field.
+class ErrorNotice extends StatelessWidget {
+  const ErrorNotice(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(color: NakColors.errorTint, borderRadius: BorderRadius.circular(12)),
+        child: Text(message, style: const TextStyle(color: Color(0xFF912018), fontSize: 13, height: 1.45)),
+      ),
+    );
+  }
+}
+
+/// Full-screen error with a retry button, for screens whose data failed to load.
+class LoadError extends StatelessWidget {
+  const LoadError({super.key, required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off_outlined, size: 40, color: NakColors.muted),
+            const SizedBox(height: 12),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: NakColors.body)),
+            const SizedBox(height: 16),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(160, 48)),
+              onPressed: onRetry,
+              child: const Text('Try again'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
