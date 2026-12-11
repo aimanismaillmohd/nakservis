@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { api } from "@/lib/api";
+import type { Category, Paginated, SupplierProfile, User } from "@/lib/types";
+import { Card, PageHeader } from "@/components/ui";
+
+// Live, per-admin data: always fetched fresh (loading.tsx shows while it loads).
+export const instant = false;
+
+export default async function OverviewPage() {
+  const [pending, suppliers, customers, categories] = await Promise.all([
+    api<Paginated<SupplierProfile>>("/admin/suppliers?status=pending"),
+    api<Paginated<User>>("/admin/users?role=supplier"),
+    api<Paginated<User>>("/admin/users?role=customer"),
+    api<{ data: Category[] }>("/admin/categories"),
+  ]);
+  const activeCategories = categories.data.filter((c) => c.is_active).length;
+  const services = categories.data.reduce((n, c) => n + (c.services_count ?? 0), 0);
+
+  const stats = [
+    { label: "Suppliers awaiting verification", value: pending.meta.total, href: "/suppliers?status=pending" },
+    { label: "Suppliers", value: suppliers.meta.total, href: "/users?role=supplier" },
+    { label: "Customers", value: customers.meta.total, href: "/users?role=customer" },
+    { label: "Active categories", value: `${activeCategories} / ${categories.data.length}`, href: "/catalogue" },
+    { label: "Services in catalogue", value: services, href: "/catalogue" },
+  ];
+
+  return (
+    <>
+      <PageHeader title="Overview" subtitle="Live figures from the NAKservis database." />
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+        {stats.map((s) => (
+          <Link key={s.label} href={s.href} className="rounded-2xl border border-[#E3E7EB] bg-white p-5 hover:border-[#0B7A65]">
+            <div className="text-sm text-[#5B6B78]">{s.label}</div>
+            <div className="mt-2 text-3xl font-extrabold">{s.value}</div>
+          </Link>
+        ))}
+      </div>
+      {pending.meta.total > 0 && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+          <div>
+            <div className="font-bold">{pending.meta.total} supplier application{pending.meta.total === 1 ? "" : "s"} waiting</div>
+            <div className="text-sm text-[#5B6B78]">Suppliers cannot receive bookings until you approve them.</div>
+          </div>
+          <Link href="/suppliers?status=pending" className="inline-flex h-11 items-center rounded-xl bg-[#0B7A65] px-4 text-sm font-bold text-white hover:bg-[#075C4C]">
+            Review applications
+          </Link>
+        </Card>
+      )}
+    </>
+  );
+}

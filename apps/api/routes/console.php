@@ -1,8 +1,41 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
+use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Validator;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+Artisan::command('nakservis:create-admin {email} {name}', function (string $email, string $name) {
+    $email = strtolower($email);
+    $password = $this->secret('Password (at least 12 characters)');
+    $confirm = $this->secret('Confirm password');
+
+    $validator = Validator::make(
+        ['email' => $email, 'name' => $name, 'password' => $password, 'password_confirmation' => $confirm],
+        [
+            'email' => ['required', 'email', 'unique:users,email'],
+            'name' => ['required', 'string', 'max:120'],
+            'password' => ['required', 'string', 'min:12', 'confirmed'],
+        ],
+    );
+    if ($validator->fails()) {
+        foreach ($validator->errors()->all() as $error) {
+            $this->error($error);
+        }
+
+        return 1;
+    }
+
+    User::create([
+        'name' => $name,
+        'email' => $email,
+        'email_verified_at' => now(),
+        'password' => $password,
+        'role' => UserRole::Admin,
+        'status' => UserStatus::Active,
+    ]);
+    $this->info("Admin {$email} created.");
+
+    return 0;
+})->purpose('Create an admin account (prompts for the password)');

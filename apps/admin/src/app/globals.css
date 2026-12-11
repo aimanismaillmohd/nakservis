@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-jakarta);
+}
+
+body {
+  background: #f5f7f8;
+  color: #0f2a3d;
+}

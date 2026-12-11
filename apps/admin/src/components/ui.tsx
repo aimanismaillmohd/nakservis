@@ -1,0 +1,57 @@
+import type { ReactNode } from "react";
+
+export const btn = {
+  primary: "inline-flex h-11 items-center justify-center rounded-xl bg-[#0B7A65] px-4 text-sm font-bold text-white hover:bg-[#075C4C] disabled:opacity-60",
+  secondary: "inline-flex h-11 items-center justify-center rounded-xl border border-[#CBD3DA] bg-white px-4 text-sm font-bold text-[#0F2A3D] hover:bg-[#F5F7F8] disabled:opacity-60",
+  danger: "inline-flex h-11 items-center justify-center rounded-xl border border-[#B42318] bg-white px-4 text-sm font-bold text-[#B42318] hover:bg-[#FEF3F2] disabled:opacity-60",
+};
+
+export const input = "h-11 w-full rounded-xl border border-[#CBD3DA] bg-white px-3 text-sm text-[#0F2A3D] outline-none focus:border-[#0B7A65] focus:ring-2 focus:ring-[#0B7A65]/20";
+
+export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-extrabold text-[#0F2A3D]">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-[#5B6B78]">{subtitle}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`rounded-2xl border border-[#E3E7EB] bg-white ${className}`}>{children}</div>;
+}
+
+const tones: Record<string, string> = {
+  pending: "bg-[#FDF1D8] text-[#7A4F00]",
+  draft: "bg-[#EAF0F6] text-[#1F3A52]",
+  approved: "bg-[#E6F3F0] text-[#075C4C]",
+  active: "bg-[#E6F3F0] text-[#075C4C]",
+  rejected: "bg-[#FEF3F2] text-[#912018]",
+  suspended: "bg-[#FEF3F2] text-[#912018]",
+  hidden: "bg-[#EEF1F3] text-[#3D4F5C]",
+};
+
+export function Badge({ value, label }: { value: string; label?: string }) {
+  return (
+    <span className={`inline-block rounded-lg px-2.5 py-1 text-xs font-bold capitalize ${tones[value] ?? tones.hidden}`}>
+      {label ?? value}
+    </span>
+  );
+}
+
+export function Notice({ tone = "info", children }: { tone?: "info" | "error" | "success"; children: ReactNode }) {
+  const styles = {
+    info: "bg-[#EAF0F6] text-[#1F3A52]",
+    error: "bg-[#FEF3F2] text-[#912018]",
+    success: "bg-[#E6F3F0] text-[#075C4C]",
+  };
+  return <p role={tone === "error" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm ${styles[tone]}`}>{children}</p>;
+}
+
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+}
