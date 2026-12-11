@@ -32,6 +32,21 @@ const tones: Record<string, string> = {
   rejected: "bg-[#FEF3F2] text-[#912018]",
   suspended: "bg-[#FEF3F2] text-[#912018]",
   hidden: "bg-[#EEF1F3] text-[#3D4F5C]",
+  // Bookings and invitations
+  matching: "bg-[#FDF1D8] text-[#7A4F00]",
+  accepted: "bg-[#E6F3F0] text-[#075C4C]",
+  no_supplier: "bg-[#FEF3F2] text-[#912018]",
+  cancelled: "bg-[#EEF1F3] text-[#3D4F5C]",
+  declined: "bg-[#FEF3F2] text-[#912018]",
+  expired: "bg-[#EEF1F3] text-[#3D4F5C]",
+  withdrawn: "bg-[#EEF1F3] text-[#3D4F5C]",
+};
+
+/** Readable names for status values that are not plain words. */
+export const statusLabels: Record<string, string> = {
+  matching: "Finding supplier",
+  no_supplier: "No supplier",
+  pending: "Waiting",
 };
 
 export function Badge({ value, label }: { value: string; label?: string }) {
@@ -49,6 +64,14 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "error" | 
     success: "bg-[#E6F3F0] text-[#075C4C]",
   };
   return <p role={tone === "error" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm ${styles[tone]}`}>{children}</p>;
+}
+
+/** `2026-12-12` → `Sat, 12 Dec 2026` (a calendar day, no time zone shift). */
+export function formatDay(ymd: string | null | undefined): string {
+  if (!ymd) return "—";
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-MY", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+    .format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 export function formatDate(iso: string | null | undefined): string {

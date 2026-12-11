@@ -7,6 +7,7 @@ export 'src/api/catalogue_api.dart';
 export 'src/api/models.dart';
 export 'src/auth/session.dart';
 export 'src/auth/token_store.dart';
+export 'src/format.dart';
 export 'src/phone.dart';
 export 'src/ui/login_screens.dart';
 export 'src/ui/theme.dart';

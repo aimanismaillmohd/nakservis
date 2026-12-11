@@ -11,7 +11,10 @@ Flutter app for customers. Sprint 1 screens:
 | Home | Greeting, search, category grid, "How NAKservis! works" |
 | Category | The category's services |
 | Services | All services, with search by name |
-| Service details | Description; booking button says "coming soon" until Sprint 2 |
+| Service details | Description and **Book this service** |
+| Book a service | Area (searchable list), address, preferred date (tomorrow to 14 days ahead), note for the supplier |
+| Booking details | Status (finding a supplier / confirmed / no supplier / cancelled), supplier name and phone once confirmed, cancel. Checks for a supplier every 20 seconds |
+| My bookings | All bookings; open ones also show on Home |
 | Account | Profile summary, edit profile, sign out |
 
 Shared code (API client, sign-in, theme, phone and code screens) lives in
@@ -45,4 +48,4 @@ customer's search, and the offline launch screen, against a fake API.
 
 ## Not in Sprint 1
 - App text is English only; the language choice is saved for SMS and notifications. Full Bahasa Melayu text comes later.
-- Booking, quotations and payment (Sprint 2 onwards).
+- Quotations and payment (Sprint 3). Notifications when a supplier accepts (push, later).

@@ -23,6 +23,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::get('categories', [Catalogue\CategoryController::class, 'index'])->name('categories.index');
     Route::get('categories/{slug}', [Catalogue\CategoryController::class, 'show'])->name('categories.show');
     Route::get('services', [Catalogue\ServiceController::class, 'index'])->name('services.index');
+    Route::get('areas', [Catalogue\AreaController::class, 'index'])->name('areas.index');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::middleware('role:customer,supplier,admin')->group(function () {
@@ -33,6 +34,11 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::middleware('role:customer')->prefix('customer')->name('customer.')->group(function () {
             Route::get('profile', [Customer\ProfileController::class, 'show'])->name('profile.show');
             Route::put('profile', [Customer\ProfileController::class, 'update'])->name('profile.update');
+            Route::get('bookings', [Customer\BookingController::class, 'index'])->name('bookings.index');
+            Route::post('bookings', [Customer\BookingController::class, 'store'])
+                ->middleware('throttle:bookings')->name('bookings.store');
+            Route::get('bookings/{booking}', [Customer\BookingController::class, 'show'])->name('bookings.show');
+            Route::post('bookings/{booking}/cancel', [Customer\BookingController::class, 'cancel'])->name('bookings.cancel');
         });
 
         Route::middleware('role:supplier')->prefix('supplier')->name('supplier.')->group(function () {
@@ -43,6 +49,14 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::put('services', [Supplier\ServiceController::class, 'update'])->name('services.update');
             Route::get('availability', [Supplier\AvailabilityController::class, 'index'])->name('availability.index');
             Route::put('availability', [Supplier\AvailabilityController::class, 'update'])->name('availability.update');
+            Route::get('areas', [Supplier\AreaController::class, 'index'])->name('areas.index');
+            Route::put('areas', [Supplier\AreaController::class, 'update'])->name('areas.update');
+            Route::get('invitations', [Supplier\InvitationController::class, 'index'])->name('invitations.index');
+            Route::get('invitations/{invitation}', [Supplier\InvitationController::class, 'show'])->name('invitations.show');
+            Route::post('invitations/{invitation}/accept', [Supplier\InvitationController::class, 'accept'])->name('invitations.accept');
+            Route::post('invitations/{invitation}/decline', [Supplier\InvitationController::class, 'decline'])->name('invitations.decline');
+            Route::get('jobs', [Supplier\JobController::class, 'index'])->name('jobs.index');
+            Route::get('jobs/{booking}', [Supplier\JobController::class, 'show'])->name('jobs.show');
         });
 
         Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
@@ -60,6 +74,14 @@ Route::prefix('v1')->name('v1.')->group(function () {
 
             Route::post('services', [Admin\ServiceController::class, 'store'])->name('services.store');
             Route::patch('services/{service}', [Admin\ServiceController::class, 'update'])->name('services.update');
+
+            Route::get('areas', [Admin\AreaController::class, 'index'])->name('areas.index');
+            Route::post('areas', [Admin\AreaController::class, 'store'])->name('areas.store');
+            Route::patch('areas/{area}', [Admin\AreaController::class, 'update'])->name('areas.update');
+
+            Route::get('bookings', [Admin\BookingController::class, 'index'])->name('bookings.index');
+            Route::get('bookings/{booking}', [Admin\BookingController::class, 'show'])->name('bookings.show');
+            Route::post('bookings/{booking}/cancel', [Admin\BookingController::class, 'cancel'])->name('bookings.cancel');
         });
     });
 });

@@ -46,11 +46,53 @@ class SupplierApi {
 
   /// Replaces the weekly schedule.
   Future<List<AvailabilitySlot>> updateAvailability(List<AvailabilitySlot> slots) async {
-    final list = unwrapData(await _api.put('/supplier/availability', {
-      'slots': [for (final s in slots) s.toJson()],
-    })) as List;
+    final list = unwrapData(
+      await _api.put('/supplier/availability', {
+        'slots': [for (final s in slots) s.toJson()],
+      }),
+    ) as List;
     return list.map((e) => AvailabilitySlot.fromJson(e as Map<String, dynamic>)).toList();
   }
+}
+
+extension SupplierBookingApi on SupplierApi {
+  ApiClient get _client => _api;
+
+  /// Replaces the areas covered.
+  Future<List<Area>> updateAreas(Iterable<String> areaIds) async {
+    final list = unwrapData(await _client.put('/supplier/areas', {'area_ids': areaIds.toList()})) as List;
+    return list.map((e) => Area.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Open invitations, soonest to expire first.
+  Future<List<Invitation>> invitations() async {
+    final list = unwrapData(await _client.get('/supplier/invitations')) as List;
+    return list.map((e) => Invitation.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<Invitation> invitation(String id) async =>
+      Invitation.fromJson(unwrapData(await _client.get('/supplier/invitations/$id')) as Map<String, dynamic>);
+
+  /// Accept and propose a visit time (`HH:MM`) on the booking's date. Returns the confirmed booking.
+  Future<Booking> accept(String invitationId, String visitTime) async => Booking.fromJson(
+    unwrapData(await _client.post('/supplier/invitations/$invitationId/accept', {'visit_time': visitTime}))
+        as Map<String, dynamic>,
+  );
+
+  Future<void> decline(String invitationId, {String? reason}) async {
+    await _client.post('/supplier/invitations/$invitationId/decline', {
+      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+    });
+  }
+
+  /// Accepted bookings. Upcoming: today onwards, soonest first.
+  Future<List<Booking>> jobs({bool past = false}) async {
+    final list = unwrapData(await _client.get('/supplier/jobs', query: {'scope': past ? 'past' : 'upcoming'})) as List;
+    return list.map((e) => Booking.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<Booking> job(String id) async =>
+      Booking.fromJson(unwrapData(await _client.get('/supplier/jobs/$id')) as Map<String, dynamic>);
 }
 
 /// The signed-in supplier's profile, shared by the dashboard and the edit screens.

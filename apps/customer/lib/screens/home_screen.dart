@@ -4,6 +4,8 @@ import 'package:nakservis_core/nakservis_core.dart';
 import '../app.dart';
 import '../category_icons.dart';
 import 'account_screen.dart';
+import 'booking_detail_screen.dart';
+import 'bookings_screen.dart';
 import 'category_screen.dart';
 import 'services_screen.dart';
 
@@ -16,17 +18,40 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late Future<List<ServiceCategory>> _categories;
+  List<Booking> _active = const [];
 
   @override
   void initState() {
     super.initState();
     _categories = AppServices.of(context).catalogue.categories();
+    _loadBookings();
+  }
+
+  /// Open bookings for the card at the top; failures just hide the card.
+  Future<void> _loadBookings() async {
+    try {
+      final all = await AppServices.of(context).bookings.list();
+      final today = toYmd(DateTime.now());
+      if (!mounted) return;
+      setState(() => _active = all
+          .where((b) =>
+              b.status == BookingStatus.matching ||
+              (b.status == BookingStatus.accepted && b.preferredDate.compareTo(today) >= 0))
+          .toList());
+    } on ApiException {
+      // Not essential on the home screen.
+    }
   }
 
   Future<void> _reload() async {
     final next = AppServices.of(context).catalogue.categories();
     setState(() => _categories = next);
-    await next.then((_) {}, onError: (_) {});
+    await Future.wait([next.then((_) {}, onError: (_) {}), _loadBookings()]);
+  }
+
+  Future<void> _open(Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    _loadBookings();
   }
 
   void _search(String query) {
@@ -64,9 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   _AvatarButton(
                     name: user?.customerProfile?.fullName ?? user?.name,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const AccountScreen()),
-                    ),
+                    onPressed: () => _open(const AccountScreen()),
                   ),
                 ],
               ),
@@ -79,6 +102,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   prefixIcon: Icon(Icons.search),
                 ),
               ),
+              if (_active.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Your bookings', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                    ),
+                    TextButton(onPressed: () => _open(const BookingsScreen()), child: const Text('See all')),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                for (final b in _active.take(3))
+                  BookingTile(booking: b, onTap: () => _open(BookingDetailScreen(initial: b))),
+              ],
               const SizedBox(height: 24),
               Row(
                 children: [

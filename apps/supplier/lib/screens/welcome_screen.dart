@@ -23,7 +23,11 @@ class WelcomeScreen extends StatelessWidget {
                   const Align(alignment: Alignment.centerLeft, child: NakLogo(size: 34)),
                   Text(
                     'PARTNER',
-                    style: text.labelLarge?.copyWith(color: NakColors.muted, letterSpacing: 2, fontWeight: FontWeight.w700),
+                    style: text.labelLarge?.copyWith(
+                      color: NakColors.muted,
+                      letterSpacing: 2,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -37,19 +41,30 @@ class WelcomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 32),
                   const _Step(n: 1, title: 'Sign up with your phone', body: 'A 6-digit SMS code, no password.'),
-                  const _Step(n: 2, title: 'Set up your business', body: 'Your details, the services you offer and your working hours.'),
-                  const _Step(n: 3, title: 'Get verified', body: 'Our team checks your profile before you can take jobs.'),
+                  const _Step(
+                    n: 2,
+                    title: 'Set up your business',
+                    body: 'Your details, the services you offer and your working hours.',
+                  ),
+                  const _Step(
+                    n: 3,
+                    title: 'Get verified',
+                    body: 'Our team checks your profile before you can take jobs.',
+                  ),
                   const SizedBox(height: 24),
                   if (reason != null) ...[ErrorNotice(reason), const SizedBox(height: 16)],
                   PrimaryButton(
                     label: 'Get started',
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => const PhoneLoginScreen(
-                        title: 'Partner sign in',
-                        intro: "We'll send a 6-digit code by SMS. New partner? Your account is created when you verify. "
-                            'Use a different number from your customer account.',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PhoneLoginScreen(
+                          title: 'Partner sign in',
+                          intro:
+                              "We'll send a 6-digit code by SMS. New partner? Your account is created when you verify. "
+                              'Use a different number from your customer account.',
+                        ),
                       ),
-                    )),
+                    ),
                   ),
                 ],
               ),
@@ -80,7 +95,10 @@ class _Step extends StatelessWidget {
             height: 32,
             alignment: Alignment.center,
             decoration: const BoxDecoration(color: NakColors.amberTint, shape: BoxShape.circle),
-            child: Text('$n', style: const TextStyle(color: NakColors.amberText, fontWeight: FontWeight.w800)),
+            child: Text(
+              '$n',
+              style: const TextStyle(color: NakColors.amberText, fontWeight: FontWeight.w800),
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(

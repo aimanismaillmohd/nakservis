@@ -22,3 +22,42 @@ class CustomerApi {
     return CustomerProfile.fromJson(unwrapData(json) as Map<String, dynamic>);
   }
 }
+
+/// `/customer/bookings` endpoints.
+class BookingApi {
+  BookingApi(this._api);
+
+  final ApiClient _api;
+
+  Future<List<Booking>> list() async {
+    final list = unwrapData(await _api.get('/customer/bookings')) as List;
+    return list.map((e) => Booking.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<Booking> get(String id) async =>
+      Booking.fromJson(unwrapData(await _api.get('/customer/bookings/$id')) as Map<String, dynamic>);
+
+  Future<Booking> create({
+    required String serviceId,
+    required String areaId,
+    required String address,
+    required String preferredDate,
+    String? notes,
+  }) async {
+    final json = await _api.post('/customer/bookings', {
+      'service_id': serviceId,
+      'area_id': areaId,
+      'address': address.trim(),
+      'preferred_date': preferredDate,
+      'notes': (notes == null || notes.trim().isEmpty) ? null : notes.trim(),
+    });
+    return Booking.fromJson(unwrapData(json) as Map<String, dynamic>);
+  }
+
+  Future<Booking> cancel(String id, {String? reason}) async {
+    final json = await _api.post('/customer/bookings/$id/cancel', {
+      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+    });
+    return Booking.fromJson(unwrapData(json) as Map<String, dynamic>);
+  }
+}

@@ -63,10 +63,10 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
   }
 
   List<AvailabilitySlot> get _slots => [
-        for (final d in _weekOrder)
-          for (final r in [..._days[d]!]..sort((a, b) => a.startMinutes.compareTo(b.startMinutes)))
-            AvailabilitySlot(dayOfWeek: d, startTime: _hhmm(r.start), endTime: _hhmm(r.end)),
-      ];
+    for (final d in _weekOrder)
+      for (final r in [..._days[d]!]..sort((a, b) => a.startMinutes.compareTo(b.startMinutes)))
+        AvailabilitySlot(dayOfWeek: d, startTime: _hhmm(r.start), endTime: _hhmm(r.end)),
+  ];
 
   int get _slotCount => _days.values.fold(0, (n, l) => n + l.length);
 
@@ -74,7 +74,8 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
 
   bool get _changed {
     final now = _slots;
-    final before = [..._initial]..sort((a, b) {
+    final before = [..._initial]
+      ..sort((a, b) {
         final byDay = _weekOrder.indexOf(a.dayOfWeek).compareTo(_weekOrder.indexOf(b.dayOfWeek));
         return byDay != 0 ? byDay : a.startTime.compareTo(b.startTime);
       });
@@ -94,7 +95,10 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
     // After the last range if there is one, else a normal working day.
     final range = ranges.isEmpty
         ? TimeRange(const TimeOfDay(hour: 9, minute: 0), const TimeOfDay(hour: 18, minute: 0))
-        : TimeRange(ranges.last.end, TimeOfDay(hour: (ranges.last.end.hour + 2).clamp(0, 23), minute: ranges.last.end.minute));
+        : TimeRange(
+            ranges.last.end,
+            TimeOfDay(hour: (ranges.last.end.hour + 2).clamp(0, 23), minute: ranges.last.end.minute),
+          );
     setState(() {
       _error = null;
       ranges.add(range);
@@ -145,7 +149,9 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
     try {
       await services.supplier.updateAvailability(_slots);
       await services.profile.load();
-      messenger.showSnackBar(const SnackBar(content: Text('Working hours saved')));
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(const SnackBar(content: Text('Working hours saved')));
       navigator.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -242,9 +248,10 @@ class _DayCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
-                  if (ranges.isEmpty)
-                    const Text('Not working', style: TextStyle(color: NakColors.muted, fontSize: 13)),
+                  Expanded(
+                    child: Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                  ),
+                  if (ranges.isEmpty) const Text('Not working', style: TextStyle(color: NakColors.muted, fontSize: 13)),
                   IconButton(
                     tooltip: 'Add hours on $name',
                     icon: const Icon(Icons.add_circle_outline, color: NakColors.primary),
@@ -291,7 +298,10 @@ class _TimeButton extends StatelessWidget {
     return Semantics(
       label: label,
       child: OutlinedButton(
-        style: OutlinedButton.styleFrom(minimumSize: const Size(88, 44), padding: const EdgeInsets.symmetric(horizontal: 12)),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(88, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+        ),
         onPressed: onPressed,
         child: Text(_hhmm(time), style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()])),
       ),

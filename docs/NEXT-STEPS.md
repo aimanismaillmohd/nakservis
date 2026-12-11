@@ -1,11 +1,10 @@
-# NAKservis! — Where we stopped (11 Dec 2026)
+# NAKservis! — Where we stopped (11 Dec 2026, Sprint 2)
 
 ## Links
 | What | Link |
 |---|---|
 | Code on GitHub (private) | https://github.com/aimanismaillmohd/nakservis |
-| Customer app pull request | https://github.com/aimanismaillmohd/nakservis/pull/2 |
-| Supplier app work (branch) | https://github.com/aimanismaillmohd/nakservis/tree/sprint-1/supplier-app |
+| Sprint 2 work (branch) | https://github.com/aimanismaillmohd/nakservis/tree/sprint-2/booking-matching |
 | Clickable prototype of all 3 apps | https://claude.ai/artifact/KShRhHiEqf1MTx1UoStYu9 (private; use its Share button to show friends) |
 | Admin dashboard (only while running on your Mac) | http://localhost:3000 |
 | API health check (only while running on your Mac) | http://localhost:8000/api/health |
@@ -19,29 +18,46 @@
 | Sprint 1: API (phone OTP login, profiles, supplier verification, catalogue) | ✅ Done, on `main` |
 | Sprint 1: Admin dashboard (Next.js) | ✅ Done, on `main` |
 | Flutter installed on your Mac (3.50.1) | ✅ Done |
-| Sprint 1: Customer app (Flutter) + shared package `packages/nakservis_core` | ✅ Done, pull request #2 (not merged yet) |
-| Sprint 1: Supplier app (Flutter) | ✅ Done, on branch `sprint-1/supplier-app` (built on top of the Customer app branch) |
+| Sprint 1: Customer app + Supplier app (Flutter) | ✅ Done, on `main` (pull requests #2 and #3) |
+| Sprint 2: booking and supplier matching (API, both apps, admin) | ✅ Done, on branch `sprint-2/booking-matching` |
 
 ## Remaining steps, in order
 1. ~~Merge `sprint-1/identity-catalogue` into `main`.~~ Done.
-2. ~~Install Flutter and build the Customer app.~~ Done. Merge pull request #2 (`sprint-1/customer-app`) into `main`.
-3. ~~Build the Supplier app.~~ Done. After #2 is merged, merge the `sprint-1/supplier-app` pull request.
-4. **Sprint 2: booking and supplier matching.** Start by agreeing the booking rules (see the prototype): what a booking holds,
-   how suppliers are matched (services offered + service area + working hours), how long invitations last, quotation and payment flow.
+2. ~~Install Flutter and build the Customer app.~~ Done.
+3. ~~Build the Supplier app.~~ Done.
+4. ~~Sprint 2: booking and supplier matching.~~ Done, pull request #4 (rules in `docs/decisions/0004-booking-and-matching.md`).
+5. **Areas for all of Malaysia** (requested 12 Dec 2026; not started). Original request:
+   "Tukar senarai kawasan supaya liputi seluruh Malaysia, disusun ikut negeri dan daerah. Tambah status dibuka atau belum
+   dibuka untuk setiap kawasan, dan tunjuk mesej 'akan datang' kepada customer di kawasan yang belum dibuka. Admin boleh
+   buka kawasan dari halaman Areas."
+   - Decided: **districts only** (state › district, about 160 districts). Kuala Lumpur, Putrajaya, Labuan and Perlis are one entry each.
+   - Plan: a new "open" status beside "hidden"; booking an unopened district is refused; the Customer app shows unopened
+     districts as "Coming soon"; suppliers may tick unopened districts (no bookings until opened); the admin Areas page groups
+     by state with Open / Close buttons and how many suppliers cover each district (audited).
+   - Move the current Klang Valley areas, their supplier choices and bookings onto the matching districts, which start open.
+6. **Sprint 3: quotations and payment.** The accepted supplier sends an itemised quotation, the customer approves it and pays.
+   Needs your decisions first: payment provider (e.g. FPX via a Malaysian gateway), platform commission rate, and when suppliers are paid.
+7. Soon: **push notifications** so suppliers hear about invitations without opening the app (2-hour expiry makes this important).
 
 ## Decisions only you can make
 - Which **SMS provider** sends login codes (until then codes appear only in `apps/api/storage/logs/laravel.log`, search `[OTP]`).
 - Can one phone number be **both** customer and supplier? (Now: no.)
 - Supplier **documents** (MyKad, SSM certificate) need a PDPA review before collecting them.
+- **Contact sharing (PDPA):** after a supplier accepts, customer and supplier see each other's phone number, and the supplier sees the address. Confirm this in the PDPA review.
+- Payment provider and commission rate (needed for Sprint 3).
 - Bahasa Melayu text for the apps: who writes the translations? (The app is English for now; the language choice is saved.)
 - To try the apps on a real iPhone/Android simulator you need **Xcode** (App Store, ~15 GB) or **Android Studio**. The browser preview works without them.
 - Optional: install VS Code with `brew install --cask visual-studio-code`.
 
 ## How to start the apps again on your Mac
-PostgreSQL starts by itself when the Mac starts. Open Terminal and run, in two separate windows:
+PostgreSQL starts by itself when the Mac starts. Open Terminal and run each of these in its own window:
 
 ```bash
 cd nakservis/apps/api && php artisan serve
+```
+
+```bash
+cd nakservis/apps/api && php artisan schedule:work    # closes expired supplier invitations every minute
 ```
 
 ```bash
@@ -78,4 +94,4 @@ In `apps/api/.env`, set `DB_USERNAME` to your Mac username (`aismail42`).
 
 ## How to continue with Claude
 Open a new Claude Code session **in the cloned `nakservis` folder** and say:
-> "Read docs/NEXT-STEPS.md and continue NAKservis from step 4."
+> "Read docs/NEXT-STEPS.md and continue NAKservis from step 5."

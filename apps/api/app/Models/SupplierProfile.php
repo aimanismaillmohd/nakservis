@@ -40,6 +40,18 @@ class SupplierProfile extends Model
             ->withTimestamps();
     }
 
+    public function areas(): BelongsToMany
+    {
+        return $this->belongsToMany(Area::class, 'supplier_areas')
+            ->using(SupplierArea::class)
+            ->withTimestamps();
+    }
+
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(BookingInvitation::class);
+    }
+
     public function availabilities(): HasMany
     {
         return $this->hasMany(SupplierAvailability::class)->orderBy('day_of_week')->orderBy('start_time');

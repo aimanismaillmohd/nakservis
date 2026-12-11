@@ -8,14 +8,19 @@ import 'screens/welcome_screen.dart';
 
 /// Everything the screens need from outside: the session and the API wrappers.
 class AppServices {
-  AppServices({required this.session, required this.catalogue, required this.customer});
+  AppServices({required this.session, required this.catalogue, required this.customer, required this.bookings});
 
-  factory AppServices.live(ApiClient api, Session session) =>
-      AppServices(session: session, catalogue: CatalogueApi(api), customer: CustomerApi(api));
+  factory AppServices.live(ApiClient api, Session session) => AppServices(
+        session: session,
+        catalogue: CatalogueApi(api),
+        customer: CustomerApi(api),
+        bookings: BookingApi(api),
+      );
 
   final Session session;
   final CatalogueApi catalogue;
   final CustomerApi customer;
+  final BookingApi bookings;
 
   static AppServices of(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_AppServicesScope>()!.services;

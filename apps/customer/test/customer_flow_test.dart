@@ -12,6 +12,11 @@ class FakeApi {
   final requests = <String>[];
   bool profileComplete = false;
   String? fullName;
+  Map<String, dynamic>? booking;
+  Map<String, dynamic>? lastBookingBody;
+
+  static const cheras = {'id': 'a1', 'state': 'Kuala Lumpur', 'name': 'Cheras', 'slug': 'kuala-lumpur-cheras'};
+  static const ampang = {'id': 'a2', 'state': 'Selangor', 'name': 'Ampang', 'slug': 'selangor-ampang'};
 
   Map<String, dynamic> get profile => {
         'full_name': fullName,
@@ -76,6 +81,29 @@ class FakeApi {
           {...service('s2', 'Chemical wash'), 'category': aircond},
         ];
         return ok({'data': all.where((s) => (s['name'] as String).toLowerCase().contains(q.toLowerCase())).toList()});
+      case 'GET /api/v1/areas':
+        return ok({'data': [cheras, ampang]});
+      case 'GET /api/v1/customer/bookings':
+        return ok({'data': [?booking]});
+      case 'POST /api/v1/customer/bookings':
+        lastBookingBody = body;
+        booking = {
+          'id': 'b1',
+          'reference': 'NKS-7K3F9Q',
+          'status': 'matching',
+          'service': {...service('s2', 'Chemical wash'), 'category': aircond},
+          'area': cheras,
+          'address': body['address'],
+          'preferred_date': body['preferred_date'],
+          'notes': body['notes'],
+          'visit_time': null,
+        };
+        return ok({'data': booking}, 201);
+      case 'GET /api/v1/customer/bookings/b1':
+        return ok({'data': booking});
+      case 'POST /api/v1/customer/bookings/b1/cancel':
+        booking = {...booking!, 'status': 'cancelled', 'cancelled_by': 'customer'};
+        return ok({'data': booking});
       case 'GET /api/v1/me':
         return ok({'data': user});
       case 'POST /api/v1/auth/logout':
@@ -160,7 +188,73 @@ void main() {
     expect(find.text('Chemical wash'), findsOneWidget);
     await tester.tap(find.text('Chemical wash'));
     await tester.pumpAndSettle();
-    expect(find.text('Book this service — coming soon'), findsOneWidget);
+    expect(find.text('Book this service'), findsOneWidget);
+  });
+
+  testWidgets('customer books a service, sees it confirmed, then cancels', (tester) async {
+    final fake = FakeApi()
+      ..profileComplete = true
+      ..fullName = 'Aiman Ismail';
+    await pumpApp(tester, fake, savedToken: 'saved');
+
+    await tapVisible(tester, find.text('Aircond'));
+    await tapVisible(tester, find.text('Chemical wash'));
+    await tapVisible(tester, find.text('Book this service'));
+    expect(find.text('Aircond · Chemical wash'), findsOneWidget);
+
+    // Nothing filled in yet
+    await tapVisible(tester, find.text('Submit booking'));
+    expect(find.text('Choose your area.'), findsOneWidget);
+    expect(find.text('Enter the address.'), findsOneWidget);
+    expect(find.text('Choose a date.'), findsOneWidget);
+
+    // Area: search, then pick
+    await tapVisible(tester, find.text('Choose your area'));
+    await tester.enterText(find.byType(TextField), 'amp');
+    await tester.pumpAndSettle();
+    expect(find.text('Cheras'), findsNothing);
+    await tapVisible(tester, find.text('Ampang'));
+    expect(find.text('Ampang, Selangor'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Service address'), 'No. 12, Jalan Melati 3');
+
+    // Date: the picker opens on tomorrow, the earliest allowed day
+    await tapVisible(tester, find.text('Choose a date'));
+    await tapVisible(tester, find.text('OK'));
+    final tomorrow = toYmd(DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 1)));
+    expect(find.text(formatDay(tomorrow)), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Describe the problem (optional)'), 'Drips water.');
+    await tapVisible(tester, find.text('Submit booking'));
+
+    expect(fake.lastBookingBody, {
+      'service_id': 's2',
+      'area_id': 'a2',
+      'address': 'No. 12, Jalan Melati 3',
+      'preferred_date': tomorrow,
+      'notes': 'Drips water.',
+    });
+    expect(find.text('Finding a verified supplier'), findsOneWidget);
+    expect(find.text('NKS-7K3F9Q'), findsOneWidget);
+
+    // A supplier accepts; pull to refresh
+    fake.booking = {
+      ...fake.booking!,
+      'status': 'accepted',
+      'visit_time': '10:30',
+      'supplier': {'id': 'p1', 'business_name': 'Ahmad Cool Services', 'contact_name': 'Ahmad Zaki', 'phone': '+60198887766'},
+    };
+    await tester.fling(find.text('Finding a verified supplier'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Booking confirmed'), findsOneWidget);
+    expect(find.text('10:30 am'), findsOneWidget);
+    expect(find.text('+60 19-888 7766'), findsOneWidget);
+
+    // Cancel
+    await tapVisible(tester, find.text('Cancel booking'));
+    await tapVisible(tester, find.widgetWithText(TextButton, 'Cancel booking'));
+    expect(find.text('Booking cancelled'), findsOneWidget);
+    expect(find.text('Cancel booking'), findsNothing);
   });
 
   testWidgets('returning customer lands on home and can search', (tester) async {

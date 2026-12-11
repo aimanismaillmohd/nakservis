@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\UserRole;
 use App\Enums\VerificationStatus;
+use App\Models\Area;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -21,16 +22,16 @@ class DemoSeeder extends Seeder
             throw new RuntimeException('DemoSeeder must not run in production.');
         }
 
-        $this->call(CatalogueSeeder::class);
+        $this->call([CatalogueSeeder::class, AreaSeeder::class]);
 
         $suppliers = [
-            ['Kilat Electrical Works', 'Rahman Yusof', 'Petaling Jaya', 'company', '202301012345', VerificationStatus::Pending, ['electrical-wiring-check', 'electrical-power-trip-troubleshooting']],
-            ['Bersih Home Cleaning', 'Nurul Huda', 'Shah Alam', 'individual', null, VerificationStatus::Pending, ['cleaning-general-house-cleaning', 'cleaning-move-in-move-out-cleaning']],
-            ['Ahmad Cool Services', 'Ahmad Zaki', 'Kuala Lumpur', 'company', '201901098765', VerificationStatus::Approved, ['aircond-chemical-wash', 'aircond-general-servicing', 'aircond-gas-top-up']],
-            ['Paip Pro Plumbing', 'Lim Wei Jie', 'Cheras', 'company', null, VerificationStatus::Draft, []],
+            ['Kilat Electrical Works', 'Rahman Yusof', 'Petaling Jaya', 'company', '202301012345', VerificationStatus::Pending, ['electrical-wiring-check', 'electrical-power-trip-troubleshooting'], ['selangor-petaling-jaya', 'selangor-subang-jaya']],
+            ['Bersih Home Cleaning', 'Nurul Huda', 'Shah Alam', 'individual', null, VerificationStatus::Pending, ['cleaning-general-house-cleaning', 'cleaning-move-in-move-out-cleaning'], ['selangor-shah-alam', 'selangor-klang']],
+            ['Ahmad Cool Services', 'Ahmad Zaki', 'Kuala Lumpur', 'company', '201901098765', VerificationStatus::Approved, ['aircond-chemical-wash', 'aircond-general-servicing', 'aircond-gas-top-up'], ['kuala-lumpur-cheras', 'kuala-lumpur-wangsa-maju', 'kuala-lumpur-setapak', 'selangor-ampang']],
+            ['Paip Pro Plumbing', 'Lim Wei Jie', 'Cheras', 'company', null, VerificationStatus::Draft, [], []],
         ];
 
-        foreach ($suppliers as $i => [$business, $contact, $area, $type, $ssm, $status, $serviceSlugs]) {
+        foreach ($suppliers as $i => [$business, $contact, $area, $type, $ssm, $status, $serviceSlugs, $areaSlugs]) {
             $user = User::firstOrCreate(
                 ['phone' => '+6011000000'.($i + 10)],
                 ['name' => $contact, 'role' => UserRole::Supplier, 'phone_verified_at' => now()],
@@ -45,6 +46,7 @@ class DemoSeeder extends Seeder
                 'verified_at' => $status === VerificationStatus::Approved ? now()->subDay() : null,
             ])->save();
             $profile->services()->sync(Service::whereIn('slug', $serviceSlugs)->pluck('id'));
+            $profile->areas()->sync(Area::whereIn('slug', $areaSlugs)->pluck('id'));
             if ($profile->availabilities()->doesntExist() && $serviceSlugs) {
                 $profile->availabilities()->createMany([
                     ['day_of_week' => 1, 'start_time' => '09:00', 'end_time' => '18:00'],

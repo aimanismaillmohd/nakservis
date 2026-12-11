@@ -1,8 +1,14 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:nakservis_core/nakservis_core.dart';
 
 import '../app.dart';
+import '../supplier_api.dart';
+import 'areas_screen.dart';
 import 'availability_screen.dart';
+import 'invitation_screen.dart';
+import 'job_screen.dart';
 import 'business_profile_screen.dart';
 import 'services_offered_screen.dart';
 
@@ -15,8 +21,15 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  /// How often to look for new invitations while the dashboard is open.
+  static const refreshEvery = Duration(seconds: 30);
+
   bool _submitting = false;
   String? _submitError;
+  List<Invitation> _invitations = const [];
+  List<Booking> _jobs = const [];
+  String? _workError;
+  Timer? _timer;
 
   @override
   void initState() {
@@ -25,12 +38,44 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final fromSignIn = SessionScope.read(context).user?.supplierProfile;
     // The sign-in answer has no services or hours, so always load the full profile.
     if (fromSignIn != null && store.profile == null) store.set(fromSignIn);
-    store.load();
+    store.load().then((_) => _loadWork());
+    _timer = Timer.periodic(refreshEvery, (_) => _loadWork());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  bool get _approved => AppServices.of(context).profile.profile?.verificationStatus == VerificationStatus.approved;
+
+  /// Invitations and upcoming jobs, for verified suppliers.
+  Future<void> _loadWork() async {
+    if (!mounted || !_approved) return;
+    final supplier = AppServices.of(context).supplier;
+    try {
+      final results = await Future.wait([supplier.invitations(), supplier.jobs()]);
+      if (!mounted) return;
+      setState(() {
+        _invitations = results[0] as List<Invitation>;
+        _jobs = (results[1] as List<Booking>).where((b) => b.status == BookingStatus.accepted).toList();
+        _workError = null;
+      });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _workError = e.message);
+    }
+  }
+
+  Future<void> _refreshAll() async {
+    await AppServices.of(context).profile.load();
+    await _loadWork();
   }
 
   Future<void> _open(Widget screen) async {
     setState(() => _submitError = null);
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    _loadWork();
   }
 
   Future<void> _submit() async {
@@ -62,7 +107,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       final missing = (e.body['missing'] as List?)?.map((m) => _fieldLabels['$m'] ?? '$m').toList();
-      setState(() => _submitError = (missing == null || missing.isEmpty) ? e.message : '${e.message} Missing: ${missing.join(', ')}.');
+      setState(
+        () => _submitError = (missing == null || missing.isEmpty)
+            ? e.message
+            : '${e.message} Missing: ${missing.join(', ')}.',
+      );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -116,7 +165,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           if (profile == null) {
             if (store.error != null) {
               final e = store.error;
-              return LoadError(message: e is ApiException ? e.message : 'Could not load your profile.', onRetry: store.load);
+              return LoadError(
+                message: e is ApiException ? e.message : 'Could not load your profile.',
+                onRetry: store.load,
+              );
             }
             return const Center(child: CircularProgressIndicator());
           }
@@ -125,14 +177,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
           final detailsDone = profile.missingDetails.isEmpty;
           final serviceCount = profile.services?.length ?? 0;
           final slotCount = profile.availability?.length ?? 0;
-          final ready = detailsDone && serviceCount > 0;
+          final areaCount = profile.areas?.length ?? 0;
+          final ready = detailsDone && serviceCount > 0 && areaCount > 0;
+          final approved = status == VerificationStatus.approved;
 
           return RefreshIndicator(
-            onRefresh: store.load,
+            onRefresh: _refreshAll,
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
               children: [
                 _StatusCard(profile: profile),
+                if (approved && areaCount == 0) ...[
+                  const SizedBox(height: 12),
+                  const ErrorNotice('Choose the areas you cover below, or you will not receive any bookings.'),
+                ],
+                if (approved) ...[
+                  const SizedBox(height: 20),
+                  _SectionTitle('New invitations', count: _invitations.length),
+                  if (_workError != null) ErrorNotice(_workError!),
+                  if (_invitations.isEmpty)
+                    const _EmptyNote('No invitations right now. New bookings in your areas will appear here.'),
+                  for (final inv in _invitations)
+                    _InvitationTile(
+                      invitation: inv,
+                      onTap: () => _open(InvitationScreen(invitation: inv)),
+                    ),
+                  const SizedBox(height: 16),
+                  _SectionTitle('Upcoming jobs', count: _jobs.length),
+                  if (_jobs.isEmpty) const _EmptyNote('No upcoming jobs yet.'),
+                  for (final job in _jobs)
+                    _JobTile(
+                      job: job,
+                      onTap: () => _open(JobScreen(initial: job)),
+                    ),
+                ],
                 const SizedBox(height: 20),
                 Text(
                   status.canSubmit ? 'Set up your business' : 'Your business',
@@ -142,9 +220,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 _ChecklistTile(
                   icon: Icons.storefront_outlined,
                   title: 'Business details',
-                  subtitle: detailsDone
-                      ? (profile.businessName ?? '')
-                      : 'Name, type, contact person and service area',
+                  subtitle: detailsDone ? (profile.businessName ?? '') : 'Name, type and contact person',
                   done: detailsDone,
                   onTap: () => _open(const BusinessProfileScreen()),
                 ),
@@ -158,9 +234,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   onTap: () => _open(const ServicesOfferedScreen()),
                 ),
                 _ChecklistTile(
+                  icon: Icons.map_outlined,
+                  title: 'Areas you cover',
+                  subtitle: areaCount == 0
+                      ? 'Choose where you take jobs'
+                      : '$areaCount area${areaCount == 1 ? '' : 's'}: ${profile.areas!.take(3).map((a) => a.name).join(', ')}${areaCount > 3 ? '…' : ''}',
+                  done: areaCount > 0,
+                  onTap: () => _open(const AreasScreen()),
+                ),
+                _ChecklistTile(
                   icon: Icons.schedule_outlined,
                   title: 'Weekly working hours',
-                  subtitle: slotCount == 0 ? 'Recommended: when customers can book you' : _hoursSummary(profile.availability!),
+                  subtitle: slotCount == 0
+                      ? 'You are only offered bookings on days you work'
+                      : _hoursSummary(profile.availability!),
                   done: slotCount > 0,
                   optional: true,
                   onTap: () => _open(const AvailabilityScreen()),
@@ -176,7 +263,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   if (!ready) ...[
                     const SizedBox(height: 8),
                     const Text(
-                      'Complete your business details and choose at least one service to submit.',
+                      'Complete your business details, and choose at least one service and one area, to submit.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: NakColors.muted, fontSize: 13),
                     ),
@@ -196,9 +283,151 @@ const _fieldLabels = {
   'business_type': 'business type',
   'ssm_number': 'SSM number',
   'contact_name': 'contact person',
-  'service_area': 'service area',
   'services': 'services offered',
+  'areas': 'areas covered',
 };
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {required this.count});
+
+  final String title;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        count == 0 ? title : '$title ($count)',
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+class _EmptyNote extends StatelessWidget {
+  const _EmptyNote(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: NakColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: NakColors.inputBorder),
+      ),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: NakColors.muted, fontSize: 13),
+      ),
+    );
+  }
+}
+
+class _InvitationTile extends StatelessWidget {
+  const _InvitationTile({required this.invitation, required this.onTap});
+
+  final Invitation invitation;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = invitation.booking;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        [
+                          if (b.service?.category != null) b.service!.category!.name,
+                          b.service?.name ?? b.reference,
+                        ].join(' · '),
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(color: NakColors.amberTint, borderRadius: BorderRadius.circular(8)),
+                      child: Text(
+                        '${formatRemaining(invitation.expiresAt)} left',
+                        style: const TextStyle(color: NakColors.amberText, fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  [if (b.area != null) b.area!.label, formatDay(b.preferredDate)].join(' · '),
+                  style: const TextStyle(color: NakColors.body, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _JobTile extends StatelessWidget {
+  const _JobTile({required this.job, required this.onTap});
+
+  final Booking job;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: NakColors.primary, width: 1.5),
+        ),
+        color: NakColors.primaryTint,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  job.service?.name ?? job.reference,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  [formatDay(job.preferredDate), if (job.visitTime != null) formatTime(job.visitTime!)].join(', '),
+                  style: const TextStyle(color: NakColors.primaryDark, fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+                if (job.area != null)
+                  Text(job.area!.label, style: const TextStyle(color: NakColors.body, fontSize: 13)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 const dayShortNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -217,42 +446,42 @@ class _StatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, body, bg, fg, icon) = switch (profile.verificationStatus) {
       VerificationStatus.draft => (
-          'Not yet submitted',
-          'Complete the steps below, then submit your profile. Our team verifies every partner before they can take jobs.',
-          NakColors.amberTint,
-          NakColors.amberText,
-          Icons.edit_note,
-        ),
+        'Not yet submitted',
+        'Complete the steps below, then submit your profile. Our team verifies every partner before they can take jobs.',
+        NakColors.amberTint,
+        NakColors.amberText,
+        Icons.edit_note,
+      ),
       VerificationStatus.pending => (
-          'Under review',
-          'Submitted${profile.submittedAt == null ? '' : ' on ${_date(profile.submittedAt!)}'}. '
-              "We'll let you know once our team has reviewed your profile. You can still update your services and hours.",
-          const Color(0xFFE8F0FB),
-          const Color(0xFF1D4ED8),
-          Icons.hourglass_top,
-        ),
+        'Under review',
+        'Submitted${profile.submittedAt == null ? '' : ' on ${_date(profile.submittedAt!)}'}. '
+            "We'll let you know once our team has reviewed your profile. You can still update your services and hours.",
+        const Color(0xFFE8F0FB),
+        const Color(0xFF1D4ED8),
+        Icons.hourglass_top,
+      ),
       VerificationStatus.approved => (
-          'Verified partner',
-          'Your profile is verified. Job invitations will appear here when booking opens.',
-          NakColors.primaryTint,
-          NakColors.primaryDark,
-          Icons.verified,
-        ),
+        'Verified partner',
+        'Your profile is verified. Bookings in your areas appear below as invitations. Open the app regularly: each invitation expires after 2 hours.',
+        NakColors.primaryTint,
+        NakColors.primaryDark,
+        Icons.verified,
+      ),
       VerificationStatus.rejected => (
-          'Not approved',
-          '${profile.rejectionReason?.isNotEmpty == true ? 'Reason: ${profile.rejectionReason}\n\n' : ''}'
-              'Update your details and submit again.',
-          NakColors.errorTint,
-          const Color(0xFF912018),
-          Icons.error_outline,
-        ),
+        'Not approved',
+        '${profile.rejectionReason?.isNotEmpty == true ? 'Reason: ${profile.rejectionReason}\n\n' : ''}'
+            'Update your details and submit again.',
+        NakColors.errorTint,
+        const Color(0xFF912018),
+        Icons.error_outline,
+      ),
       VerificationStatus.suspended => (
-          'Suspended',
-          'Your partner profile is suspended. Please contact NAKservis support.',
-          NakColors.errorTint,
-          const Color(0xFF912018),
-          Icons.block,
-        ),
+        'Suspended',
+        'Your partner profile is suspended. Please contact NAKservis support.',
+        NakColors.errorTint,
+        const Color(0xFF912018),
+        Icons.block,
+      ),
     };
 
     return Semantics(
@@ -269,7 +498,10 @@ class _StatusCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 16)),
+                  Text(
+                    label,
+                    style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 16),
+                  ),
                   const SizedBox(height: 4),
                   Text(body, style: TextStyle(color: fg, fontSize: 13, height: 1.45)),
                 ],
