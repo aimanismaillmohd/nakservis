@@ -25,10 +25,19 @@
 1. ~~Merge `sprint-1/identity-catalogue` into `main`.~~ Done.
 2. ~~Install Flutter and build the Customer app.~~ Done.
 3. ~~Build the Supplier app.~~ Done.
-4. ~~Sprint 2: booking and supplier matching.~~ Done (rules in `docs/decisions/0004-booking-and-matching.md`). Merge its pull request.
-5. **Sprint 3: quotations and payment.** The accepted supplier sends an itemised quotation, the customer approves it and pays.
+4. ~~Sprint 2: booking and supplier matching.~~ Done, pull request #4 (rules in `docs/decisions/0004-booking-and-matching.md`).
+5. **Areas for all of Malaysia** (requested 12 Dec 2026; not started). Original request:
+   "Tukar senarai kawasan supaya liputi seluruh Malaysia, disusun ikut negeri dan daerah. Tambah status dibuka atau belum
+   dibuka untuk setiap kawasan, dan tunjuk mesej 'akan datang' kepada customer di kawasan yang belum dibuka. Admin boleh
+   buka kawasan dari halaman Areas."
+   - Decided: **districts only** (state › district, about 160 districts). Kuala Lumpur, Putrajaya, Labuan and Perlis are one entry each.
+   - Plan: a new "open" status beside "hidden"; booking an unopened district is refused; the Customer app shows unopened
+     districts as "Coming soon"; suppliers may tick unopened districts (no bookings until opened); the admin Areas page groups
+     by state with Open / Close buttons and how many suppliers cover each district (audited).
+   - Move the current Klang Valley areas, their supplier choices and bookings onto the matching districts, which start open.
+6. **Sprint 3: quotations and payment.** The accepted supplier sends an itemised quotation, the customer approves it and pays.
    Needs your decisions first: payment provider (e.g. FPX via a Malaysian gateway), platform commission rate, and when suppliers are paid.
-6. Soon: **push notifications** so suppliers hear about invitations without opening the app (2-hour expiry makes this important).
+7. Soon: **push notifications** so suppliers hear about invitations without opening the app (2-hour expiry makes this important).
 
 ## Decisions only you can make
 - Which **SMS provider** sends login codes (until then codes appear only in `apps/api/storage/logs/laravel.log`, search `[OTP]`).
