@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
-    private const RELATIONS = ['service.category', 'area', 'supplier.user'];
+    private const RELATIONS = ['service.category', 'area', 'supplier.user', 'quotations', 'review'];
 
     public function __construct(private readonly BookingMatcher $matcher) {}
 

@@ -5,6 +5,7 @@ import '../api/models.dart';
 import '../phone.dart';
 
 import '../auth/session.dart';
+import '../format.dart';
 import 'theme.dart';
 
 /// Makes the [Session] available to every screen below it.
@@ -169,6 +170,8 @@ class BookingStatusChip extends StatelessWidget {
     final (label, bg, fg) = switch (status) {
       BookingStatus.matching => ('Finding a supplier', NakColors.amberTint, NakColors.amberText),
       BookingStatus.accepted => ('Confirmed', NakColors.primaryTint, NakColors.primaryDark),
+      BookingStatus.inProgress => ('Job in progress', const Color(0xFFEAF0F6), const Color(0xFF1F3A52)),
+      BookingStatus.completed => ('Completed', NakColors.primaryTint, NakColors.primaryDark),
       BookingStatus.noSupplier => ('No supplier found', NakColors.errorTint, const Color(0xFF912018)),
       BookingStatus.cancelled => ('Cancelled', NakColors.background, NakColors.muted),
     };
@@ -176,6 +179,55 @@ class BookingStatusChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
       child: Text(label, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700)),
+    );
+  }
+}
+
+/// The lines and total of a quotation, as both apps show it.
+class QuotationTable extends StatelessWidget {
+  const QuotationTable(this.quotation, {super.key});
+
+  final Quotation quotation;
+
+  @override
+  Widget build(BuildContext context) {
+    const muted = TextStyle(color: NakColors.muted, fontSize: 13);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final item in quotation.items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.description, style: const TextStyle(fontSize: 14)),
+                      if (item.quantity > 1)
+                        Text('${item.quantity} × ${formatRinggit(item.unitPriceSen)}', style: muted),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(formatRinggit(item.amountSen), style: const TextStyle(fontSize: 14)),
+              ],
+            ),
+          ),
+        const Divider(height: 16),
+        Row(
+          children: [
+            const Expanded(child: Text('Total', style: TextStyle(fontWeight: FontWeight.w800))),
+            Text(formatRinggit(quotation.totalSen), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          ],
+        ),
+        if (quotation.note != null) ...[
+          const SizedBox(height: 8),
+          Text('Note: ${quotation.note}', style: muted),
+        ],
+      ],
     );
   }
 }

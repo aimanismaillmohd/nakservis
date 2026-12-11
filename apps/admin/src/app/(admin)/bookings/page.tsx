@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { api } from "@/lib/api";
 import type { Booking, Paginated } from "@/lib/types";
-import { Badge, Card, PageHeader, formatDate, formatDay, input, btn, statusLabels } from "@/components/ui";
+import { Badge, Card, PageHeader, formatDate, formatDay, formatRM, input, btn, statusLabels } from "@/components/ui";
 
 // Live, per-admin data: always fetched fresh (loading.tsx shows while it loads).
 export const instant = false;
@@ -13,6 +13,8 @@ const filters = [
   { value: "", label: "All" },
   { value: "matching", label: "Finding supplier" },
   { value: "accepted", label: "Confirmed" },
+  { value: "in_progress", label: "In progress" },
+  { value: "completed", label: "Completed" },
   { value: "no_supplier", label: "No supplier" },
   { value: "cancelled", label: "Cancelled" },
 ];
@@ -64,6 +66,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
                 <th className="px-4 py-3 font-bold">Date</th>
                 <th className="px-4 py-3 font-bold">Customer</th>
                 <th className="px-4 py-3 font-bold">Supplier</th>
+                <th className="px-4 py-3 font-bold">Amount</th>
                 <th className="px-4 py-3 font-bold">Booked</th>
                 <th className="px-4 py-3 font-bold">Status</th>
               </tr>
@@ -79,6 +82,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
                   <td className="whitespace-nowrap px-4 py-3">{formatDay(b.preferred_date)}{b.visit_time ? `, ${b.visit_time}` : ""}</td>
                   <td className="px-4 py-3">{b.customer?.name ?? "—"}</td>
                   <td className="px-4 py-3">{b.supplier?.business_name ?? "—"}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{formatRM(b.final_amount_sen ?? b.quotations?.find((q) => q.status === "approved")?.total_sen)}</td>
                   <td className="whitespace-nowrap px-4 py-3">{formatDate(b.created_at)}</td>
                   <td className="px-4 py-3"><Badge value={b.status} label={statusLabels[b.status]} /></td>
                 </tr>

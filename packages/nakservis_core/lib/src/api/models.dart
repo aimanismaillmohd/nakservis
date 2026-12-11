@@ -212,6 +212,8 @@ class SupplierProfile {
     this.submittedAt,
     this.verifiedAt,
     this.rejectionReason,
+    this.ratingAverage,
+    this.ratingCount = 0,
     this.services,
     this.availability,
     this.areas,
@@ -233,9 +235,15 @@ class SupplierProfile {
         availability:
             (json['availability'] as List?)?.map((e) => AvailabilitySlot.fromJson(e as Map<String, dynamic>)).toList(),
         areas: (json['areas'] as List?)?.map((e) => Area.fromJson(e as Map<String, dynamic>)).toList(),
+        ratingAverage: ((json['rating'] as Map<String, dynamic>?)?['average'] as num?)?.toDouble(),
+        ratingCount: ((json['rating'] as Map<String, dynamic>?)?['count'] as int?) ?? 0,
       );
 
   final String id;
+
+  /// Average customer rating (1–5), null before the first review.
+  final double? ratingAverage;
+  final int ratingCount;
   final VerificationStatus verificationStatus;
   final String? businessName;
 
@@ -300,7 +308,13 @@ class Area {
 enum BookingStatus {
   /// Looking for a supplier.
   matching,
+
+  /// A supplier accepted. Quotations are sent and answered in this state.
   accepted,
+
+  /// The customer approved a quotation and the supplier started work.
+  inProgress,
+  completed,
 
   /// No supplier took the booking.
   noSupplier,
@@ -308,12 +322,91 @@ enum BookingStatus {
 
   static BookingStatus parse(String? value) => switch (value) {
         'accepted' => accepted,
+        'in_progress' => inProgress,
+        'completed' => completed,
         'no_supplier' => noSupplier,
         'cancelled' => cancelled,
         _ => matching,
       };
 
+  /// Customers can cancel until work starts.
   bool get canCancel => this == matching || this == accepted;
+
+  /// Someone still has something to do.
+  bool get isOpen => this == matching || this == accepted || this == inProgress;
+}
+
+enum QuotationStatus {
+  pending,
+  approved,
+  declined,
+
+  /// The supplier sent a newer one before it was answered.
+  replaced,
+
+  /// The booking was cancelled before it was answered.
+  withdrawn;
+
+  static QuotationStatus parse(String? value) =>
+      QuotationStatus.values.firstWhere((s) => s.name == value, orElse: () => QuotationStatus.withdrawn);
+}
+
+/// One line of a quotation. Money is in sen (RM 1 = 100 sen).
+class QuotationItem {
+  const QuotationItem({required this.description, required this.quantity, required this.unitPriceSen});
+
+  factory QuotationItem.fromJson(Map<String, dynamic> json) => QuotationItem(
+        description: json['description'] as String,
+        quantity: json['quantity'] as int,
+        unitPriceSen: json['unit_price_sen'] as int,
+      );
+
+  final String description;
+  final int quantity;
+  final int unitPriceSen;
+
+  int get amountSen => quantity * unitPriceSen;
+
+  Map<String, dynamic> toJson() => {'description': description, 'quantity': quantity, 'unit_price_sen': unitPriceSen};
+}
+
+/// An itemised price from the booking's supplier.
+class Quotation {
+  const Quotation({
+    required this.id,
+    required this.status,
+    required this.items,
+    required this.totalSen,
+    this.note,
+    this.sentAt,
+    this.declineReason,
+  });
+
+  factory Quotation.fromJson(Map<String, dynamic> json) => Quotation(
+        id: json['id'] as String,
+        status: QuotationStatus.parse(json['status'] as String?),
+        items: [for (final i in json['items'] as List? ?? const []) QuotationItem.fromJson(i as Map<String, dynamic>)],
+        totalSen: json['total_sen'] as int,
+        note: json['note'] as String?,
+        sentAt: DateTime.tryParse(json['sent_at'] as String? ?? '')?.toLocal(),
+        declineReason: json['decline_reason'] as String?,
+      );
+
+  final String id;
+  final QuotationStatus status;
+  final List<QuotationItem> items;
+  final int totalSen;
+  final String? note;
+  final DateTime? sentAt;
+  final String? declineReason;
+}
+
+/// The customer's rating of a completed job.
+class BookingReview {
+  const BookingReview({required this.rating, this.comment});
+
+  final int rating;
+  final String? comment;
 }
 
 /// The other side of an accepted booking.
@@ -341,11 +434,15 @@ class Booking {
     this.createdAt,
     this.cancelledBy,
     this.cancelReason,
+    this.quotations = const [],
+    this.review,
+    this.finalAmountSen,
   });
 
   factory Booking.fromJson(Map<String, dynamic> json) {
     final s = json['supplier'] as Map<String, dynamic>?;
     final c = json['customer'] as Map<String, dynamic>?;
+    final r = json['review'] as Map<String, dynamic>?;
     return Booking(
       id: json['id'] as String,
       reference: json['reference'] as String,
@@ -367,6 +464,11 @@ class Booking {
       createdAt: DateTime.tryParse(json['created_at'] as String? ?? ''),
       cancelledBy: json['cancelled_by'] as String?,
       cancelReason: json['cancel_reason'] as String?,
+      quotations: [
+        for (final q in json['quotations'] as List? ?? const []) Quotation.fromJson(q as Map<String, dynamic>),
+      ],
+      review: r == null ? null : BookingReview(rating: r['rating'] as int, comment: r['comment'] as String?),
+      finalAmountSen: json['final_amount_sen'] as int?,
     );
   }
 
@@ -394,6 +496,16 @@ class Booking {
   /// `customer` or `admin`.
   final String? cancelledBy;
   final String? cancelReason;
+
+  /// Newest first.
+  final List<Quotation> quotations;
+  final BookingReview? review;
+
+  /// The approved total, fixed when the job is completed.
+  final int? finalAmountSen;
+
+  Quotation? get pendingQuotation => quotations.where((q) => q.status == QuotationStatus.pending).firstOrNull;
+  Quotation? get approvedQuotation => quotations.where((q) => q.status == QuotationStatus.approved).firstOrNull;
 }
 
 enum InvitationStatus {

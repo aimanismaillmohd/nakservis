@@ -31,6 +31,7 @@ export default async function SupplierPage({ params }: PageProps<"/suppliers/[id
     ["About", s.bio],
     ["Submitted", formatDate(s.submitted_at)],
     ["Verified", formatDate(s.verified_at)],
+    ["Customer rating", s.rating?.count ? `${s.rating.average?.toFixed(1)} / 5 from ${s.rating.count} review${s.rating.count === 1 ? "" : "s"}` : "No reviews yet"],
   ];
 
   return (

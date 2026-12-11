@@ -4,6 +4,7 @@ namespace App\Services\Booking;
 
 use App\Enums\BookingStatus;
 use App\Enums\InvitationStatus;
+use App\Enums\QuotationStatus;
 use App\Enums\UserStatus;
 use App\Enums\VerificationStatus;
 use App\Models\AuditLog;
@@ -168,13 +169,17 @@ class BookingMatcher
         return DB::transaction(function () use ($booking, $by, $reason, $actor) {
             $booking = Booking::whereKey($booking->id)->lockForUpdate()->first();
 
-            if (! $booking->status->canCancel()) {
-                throw new BookingConflict("A booking that is {$booking->status->value} cannot be cancelled.");
+            if (! $booking->status->canCancel($by)) {
+                throw new BookingConflict($by === 'customer' && $booking->status === BookingStatus::InProgress
+                    ? 'The job has started, so it can no longer be cancelled in the app. Please contact NAKservis! support.'
+                    : 'This booking can no longer be cancelled.');
             }
 
             $from = $booking->status->value;
             $booking->invitations()->where('status', InvitationStatus::Pending)
                 ->update(['status' => InvitationStatus::Withdrawn->value, 'updated_at' => now()]);
+            $booking->quotations()->where('status', QuotationStatus::Pending)
+                ->update(['status' => QuotationStatus::Withdrawn->value, 'updated_at' => now()]);
             $booking->forceFill([
                 'status' => BookingStatus::Cancelled,
                 'cancelled_at' => now(),

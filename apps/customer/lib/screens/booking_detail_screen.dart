@@ -4,14 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nakservis_core/nakservis_core.dart';
 
 import '../app.dart';
+import '../customer_api.dart';
 
-/// One booking: its status, the supplier once confirmed, and cancel.
+/// One booking: its status, the supplier once confirmed, quotations, payment, rating and cancel.
 class BookingDetailScreen extends StatefulWidget {
   const BookingDetailScreen({super.key, required this.initial});
 
   final Booking initial;
 
-  /// How often to check for a supplier while matching.
+  /// How often to check for news (a supplier, a quotation, job progress) while the booking is open.
   static const refreshEvery = Duration(seconds: 20);
 
   @override
@@ -23,12 +24,78 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
   Timer? _timer;
   String? _error;
   bool _cancelling = false;
+  bool _busy = false;
+
+  /// Runs a booking action, showing its error and the updated booking.
+  Future<void> _act(Future<Booking> Function(BookingApi api) action) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final b = await action(AppServices.of(context).bookings);
+      if (mounted) setState(() => _booking = b);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+      await _refresh();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _approve(Quotation q) async {
+    final supplier = _booking.supplier?.businessName ?? 'the supplier';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Approve ${formatRinggit(q.totalSen)}?'),
+        content: Text(
+          '$supplier can then start the job. Pay them this amount directly (cash or bank transfer) '
+          'when the job is done.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Not yet')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Approve')),
+        ],
+      ),
+    );
+    if (ok == true && mounted) await _act((api) => api.approveQuotation(_booking.id, q.id));
+  }
+
+  Future<void> _decline(Quotation q) async {
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Decline this quotation?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('The supplier can send you a new one.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: reason,
+              maxLength: 500,
+              decoration: const InputDecoration(labelText: 'Reason (optional, the supplier sees it)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Decline')),
+        ],
+      ),
+    );
+    final text = reason.text;
+    reason.dispose();
+    if (ok == true && mounted) await _act((api) => api.declineQuotation(_booking.id, q.id, reason: text));
+  }
 
   @override
   void initState() {
     super.initState();
     _timer = Timer.periodic(BookingDetailScreen.refreshEvery, (_) {
-      if (_booking.status == BookingStatus.matching) _refresh();
+      if (_booking.status.isOpen) _refresh();
     });
   }
 
@@ -161,6 +228,22 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                 ),
               ),
             ],
+            if (b.status.hasQuotationStep) ...[
+              const SizedBox(height: 16),
+              _QuotationCard(booking: b, busy: _busy, onApprove: _approve, onDecline: _decline),
+            ],
+            if (b.status == BookingStatus.completed) ...[
+              const SizedBox(height: 16),
+              _PaymentCard(booking: b),
+              const SizedBox(height: 16),
+              b.review == null
+                  ? _ReviewForm(
+                      busy: _busy,
+                      onSubmit: (rating, comment) =>
+                          _act((api) => api.review(b.id, rating: rating, comment: comment)),
+                    )
+                  : _ReviewDone(b.review!),
+            ],
             if (_error != null) ...[const SizedBox(height: 16), ErrorNotice(_error!)],
             if (b.status.canCancel) ...[
               const SizedBox(height: 20),
@@ -202,6 +285,21 @@ class _StatusPanel extends StatelessWidget {
           '${booking.supplier?.businessName ?? 'Your supplier'} will visit on ${formatDay(booking.preferredDate)}'
               '${booking.visitTime == null ? '' : ' at ${formatTime(booking.visitTime!)}'}. '
               "They'll send a quotation for you to approve before any work is charged.",
+          NakColors.primaryTint,
+          NakColors.primaryDark,
+        ),
+      BookingStatus.inProgress => (
+          Icons.handyman_outlined,
+          'Job in progress',
+          '${booking.supplier?.businessName ?? 'Your supplier'} has started work. '
+              "You'll see here when they mark it as done.",
+          const Color(0xFFEAF0F6),
+          const Color(0xFF1F3A52),
+        ),
+      BookingStatus.completed => (
+          Icons.task_alt,
+          'Job done',
+          'Please pay the supplier and rate their work below.',
           NakColors.primaryTint,
           NakColors.primaryDark,
         ),
@@ -265,6 +363,219 @@ class _Row extends StatelessWidget {
           SizedBox(width: 92, child: Text(label, style: const TextStyle(color: NakColors.muted, fontSize: 13))),
           Expanded(child: Text(value, style: const TextStyle(fontSize: 14))),
         ],
+      ),
+    );
+  }
+}
+
+extension on BookingStatus {
+  /// From acceptance on, the booking shows its quotation.
+  bool get hasQuotationStep =>
+      this == BookingStatus.accepted || this == BookingStatus.inProgress || this == BookingStatus.completed;
+}
+
+class _QuotationCard extends StatelessWidget {
+  const _QuotationCard({required this.booking, required this.busy, required this.onApprove, required this.onDecline});
+
+  final Booking booking;
+  final bool busy;
+  final void Function(Quotation) onApprove;
+  final void Function(Quotation) onDecline;
+
+  @override
+  Widget build(BuildContext context) {
+    final pending = booking.pendingQuotation;
+    final approved = booking.approvedQuotation;
+    final shown = pending ?? approved;
+    final lastDeclined = booking.quotations.where((q) => q.status == QuotationStatus.declined).firstOrNull;
+    final supplier = booking.supplier?.businessName ?? 'Your supplier';
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Quotation', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                ),
+                if (approved != null)
+                  const Text('Approved', style: TextStyle(color: NakColors.primaryDark, fontWeight: FontWeight.w700)),
+                if (pending != null)
+                  const Text('Needs your answer',
+                      style: TextStyle(color: NakColors.amberText, fontWeight: FontWeight.w700)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (shown == null)
+              Text(
+                lastDeclined != null
+                    ? 'You declined a quotation of ${formatRinggit(lastDeclined.totalSen)}. '
+                        '$supplier can send you a new one.'
+                    : '$supplier will send a quotation here, often after checking the job on the visit. '
+                        'Nothing is charged before you approve it.',
+                style: const TextStyle(color: NakColors.body, height: 1.45),
+              )
+            else
+              QuotationTable(shown),
+            if (pending != null) ...[
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: busy ? null : () => onDecline(pending),
+                      child: const Text('Decline'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: busy ? null : () => onApprove(pending),
+                      child: const Text('Approve'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PaymentCard extends StatelessWidget {
+  const _PaymentCard({required this.booking});
+
+  final Booking booking;
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = booking.finalAmountSen;
+    final supplier = booking.supplier?.businessName ?? 'your supplier';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: NakColors.surface,
+        border: Border.all(color: NakColors.border),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Payment', style: TextStyle(color: NakColors.muted, fontSize: 13)),
+          const SizedBox(height: 4),
+          Text(
+            amount == null ? 'Amount not recorded' : formatRinggit(amount),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Pay $supplier directly, in cash or by bank transfer. Online payment in the app is coming later.',
+            style: const TextStyle(color: NakColors.body, fontSize: 13, height: 1.45),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewForm extends StatefulWidget {
+  const _ReviewForm({required this.busy, required this.onSubmit});
+
+  final bool busy;
+  final Future<void> Function(int rating, String comment) onSubmit;
+
+  @override
+  State<_ReviewForm> createState() => _ReviewFormState();
+}
+
+class _ReviewFormState extends State<_ReviewForm> {
+  int _rating = 0;
+  final _comment = TextEditingController();
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Rate the supplier', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 1; i <= 5; i++)
+                  IconButton(
+                    iconSize: 36,
+                    tooltip: '$i star${i == 1 ? '' : 's'}',
+                    onPressed: () => setState(() => _rating = i),
+                    icon: Icon(i <= _rating ? Icons.star_rounded : Icons.star_outline_rounded,
+                        color: i <= _rating ? const Color(0xFFE8A317) : NakColors.muted),
+                  ),
+              ],
+            ),
+            TextField(
+              controller: _comment,
+              maxLength: 1000,
+              maxLines: 3,
+              minLines: 1,
+              decoration: const InputDecoration(labelText: 'Comment (optional)'),
+            ),
+            const SizedBox(height: 8),
+            PrimaryButton(
+              label: _rating == 0 ? 'Choose a rating' : 'Submit rating',
+              loading: widget.busy,
+              onPressed: _rating == 0 ? null : () => widget.onSubmit(_rating, _comment.text),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewDone extends StatelessWidget {
+  const _ReviewDone(this.review);
+
+  final BookingReview review;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Your rating', style: TextStyle(color: NakColors.muted, fontSize: 13)),
+            const SizedBox(height: 4),
+            Semantics(
+              label: '${review.rating} out of 5 stars',
+              child: ExcludeSemantics(
+                child: Row(
+                  children: [
+                    for (var i = 1; i <= 5; i++)
+                      Icon(i <= review.rating ? Icons.star_rounded : Icons.star_outline_rounded,
+                          color: const Color(0xFFE8A317)),
+                  ],
+                ),
+              ),
+            ),
+            if (review.comment != null) ...[const SizedBox(height: 6), Text(review.comment!)],
+          ],
+        ),
       ),
     );
   }

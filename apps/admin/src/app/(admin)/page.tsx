@@ -7,7 +7,7 @@ import { Card, PageHeader } from "@/components/ui";
 export const instant = false;
 
 export default async function OverviewPage() {
-  const [pending, suppliers, customers, categories, matching, noSupplier, areas] = await Promise.all([
+  const [pending, suppliers, customers, categories, matching, noSupplier, areas, inProgress, completed] = await Promise.all([
     api<Paginated<SupplierProfile>>("/admin/suppliers?status=pending"),
     api<Paginated<User>>("/admin/users?role=supplier"),
     api<Paginated<User>>("/admin/users?role=customer"),
@@ -15,6 +15,8 @@ export default async function OverviewPage() {
     api<Paginated<Booking>>("/admin/bookings?status=matching"),
     api<Paginated<Booking>>("/admin/bookings?status=no_supplier"),
     api<{ data: Area[] }>("/admin/areas"),
+    api<Paginated<Booking>>("/admin/bookings?status=in_progress"),
+    api<Paginated<Booking>>("/admin/bookings?status=completed"),
   ]);
   const openDistricts = areas.data.filter((a) => a.is_open && a.is_active !== false).length;
   const activeCategories = categories.data.filter((c) => c.is_active).length;
@@ -23,6 +25,8 @@ export default async function OverviewPage() {
   const stats = [
     { label: "Bookings finding a supplier", value: matching.meta.total, href: "/bookings?status=matching" },
     { label: "Bookings with no supplier", value: noSupplier.meta.total, href: "/bookings?status=no_supplier" },
+    { label: "Jobs in progress", value: inProgress.meta.total, href: "/bookings?status=in_progress" },
+    { label: "Jobs completed", value: completed.meta.total, href: "/bookings?status=completed" },
     { label: "Suppliers awaiting verification", value: pending.meta.total, href: "/suppliers?status=pending" },
     { label: "Suppliers", value: suppliers.meta.total, href: "/users?role=supplier" },
     { label: "Customers", value: customers.meta.total, href: "/users?role=customer" },

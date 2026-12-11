@@ -36,3 +36,21 @@ String formatRemaining(DateTime deadline, {DateTime? now}) {
   final rest = minutes % 60;
   return rest == 0 ? '${minutes ~/ 60} h' : '${minutes ~/ 60} h $rest min';
 }
+
+/// Sen → `RM 1,234.50`.
+String formatRinggit(int sen) {
+  final negative = sen < 0;
+  final abs = sen.abs();
+  final whole = (abs ~/ 100).toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+  final cents = (abs % 100).toString().padLeft(2, '0');
+  return '${negative ? '-' : ''}RM $whole.$cents';
+}
+
+/// What a person types (`120`, `120.5`, `1,200.50`, `RM 80`) → sen, or null if it is not an amount.
+int? parseRinggit(String text) {
+  final cleaned = text.trim().replaceAll(RegExp(r'^RM\s*', caseSensitive: false), '').replaceAll(',', '');
+  if (!RegExp(r'^\d{1,7}(\.\d{1,2})?$').hasMatch(cleaned)) return null;
+  final parts = cleaned.split('.');
+  final cents = parts.length == 2 ? int.parse(parts[1].padRight(2, '0')) : 0;
+  return int.parse(parts[0]) * 100 + cents;
+}

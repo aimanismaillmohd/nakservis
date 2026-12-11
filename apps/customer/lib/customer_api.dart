@@ -54,6 +54,25 @@ class BookingApi {
     return Booking.fromJson(unwrapData(json) as Map<String, dynamic>);
   }
 
+  Future<Booking> approveQuotation(String bookingId, String quotationId) async => Booking.fromJson(
+      unwrapData(await _api.post('/customer/bookings/$bookingId/quotations/$quotationId/approve', {}))
+          as Map<String, dynamic>);
+
+  Future<Booking> declineQuotation(String bookingId, String quotationId, {String? reason}) async {
+    final json = await _api.post('/customer/bookings/$bookingId/quotations/$quotationId/decline', {
+      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+    });
+    return Booking.fromJson(unwrapData(json) as Map<String, dynamic>);
+  }
+
+  Future<Booking> review(String bookingId, {required int rating, String? comment}) async {
+    final json = await _api.post('/customer/bookings/$bookingId/review', {
+      'rating': rating,
+      if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
+    });
+    return Booking.fromJson(unwrapData(json) as Map<String, dynamic>);
+  }
+
   Future<Booking> cancel(String id, {String? reason}) async {
     final json = await _api.post('/customer/bookings/$id/cancel', {
       if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),

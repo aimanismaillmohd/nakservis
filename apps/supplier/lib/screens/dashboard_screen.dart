@@ -6,6 +6,7 @@ import 'package:nakservis_core/nakservis_core.dart';
 import '../app.dart';
 import '../supplier_api.dart';
 import 'areas_screen.dart';
+import 'past_jobs_screen.dart';
 import 'availability_screen.dart';
 import 'invitation_screen.dart';
 import 'job_screen.dart';
@@ -188,6 +189,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
               children: [
                 _StatusCard(profile: profile),
+                if (approved && profile.ratingCount > 0) ...[
+                  const SizedBox(height: 10),
+                  Semantics(
+                    label: 'Rated ${profile.ratingAverage} out of 5 from ${profile.ratingCount} reviews',
+                    child: ExcludeSemantics(
+                      child: Row(
+                        children: [
+                          const Icon(Icons.star_rounded, color: Color(0xFFE8A317)),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${profile.ratingAverage!.toStringAsFixed(1)} · '
+                            '${profile.ratingCount} review${profile.ratingCount == 1 ? '' : 's'}',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 if (approved && areaCount == 0) ...[
                   const SizedBox(height: 12),
                   const ErrorNotice('Choose the areas you cover below, or you will not receive any bookings.'),
@@ -211,13 +231,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onTap: () => _open(InvitationScreen(invitation: inv)),
                     ),
                   const SizedBox(height: 16),
-                  _SectionTitle('Upcoming jobs', count: _jobs.length),
-                  if (_jobs.isEmpty) const _EmptyNote('No upcoming jobs yet.'),
+                  _SectionTitle('Your jobs', count: _jobs.length),
+                  if (_jobs.isEmpty)
+                    const _EmptyNote('No open jobs. Accepted bookings appear here until they are done.'),
                   for (final job in _jobs)
                     _JobTile(
                       job: job,
                       onTap: () => _open(JobScreen(initial: job)),
                     ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => _open(const PastJobsScreen()),
+                      icon: const Icon(Icons.history),
+                      label: const Text('Past jobs'),
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 20),
                 Text(

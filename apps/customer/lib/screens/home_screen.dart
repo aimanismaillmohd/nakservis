@@ -31,12 +31,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _loadBookings() async {
     try {
       final all = await AppServices.of(context).bookings.list();
-      final today = toYmd(DateTime.now());
       if (!mounted) return;
+      // Still in progress, or done and waiting for the customer's rating.
       setState(() => _active = all
           .where((b) =>
-              b.status == BookingStatus.matching ||
-              (b.status == BookingStatus.accepted && b.preferredDate.compareTo(today) >= 0))
+              b.status.isOpen ||
+              (b.status == BookingStatus.completed && b.review == null))
           .toList());
     } on ApiException {
       // Not essential on the home screen.

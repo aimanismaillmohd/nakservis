@@ -66,9 +66,9 @@ class _InvitationScreenState extends State<InvitationScreen> {
     final navigator = Navigator.of(context);
     try {
       final booking = await services.supplier.accept(_inv.id, visit);
-      navigator.pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => JobScreen(initial: booking, justAccepted: true)),
-      );
+      final job = MaterialPageRoute<void>(builder: (_) => JobScreen(initial: booking, justAccepted: true));
+      // The screen that opened this one waits until the job screen closes too, then refreshes its lists.
+      navigator.pushReplacement(job, result: job.popped);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.fieldError('visit_time') ?? e.message);
     } finally {

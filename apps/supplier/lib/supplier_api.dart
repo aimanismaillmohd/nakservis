@@ -86,6 +86,23 @@ extension SupplierBookingApi on SupplierApi {
   }
 
   /// Accepted bookings. Upcoming: today onwards, soonest first.
+  /// `{items: [...], note}`; replaces a quotation the customer has not answered yet.
+  Future<Booking> sendQuotation(String jobId, List<QuotationItem> items, {String? note}) async => Booking.fromJson(
+    unwrapData(
+      await _client.post('/supplier/jobs/$jobId/quotations', {
+        'items': [for (final i in items) i.toJson()],
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      }),
+    ) as Map<String, dynamic>,
+  );
+
+  Future<Booking> startJob(String jobId) async =>
+      Booking.fromJson(unwrapData(await _client.post('/supplier/jobs/$jobId/start', {})) as Map<String, dynamic>);
+
+  Future<Booking> completeJob(String jobId) async =>
+      Booking.fromJson(unwrapData(await _client.post('/supplier/jobs/$jobId/complete', {})) as Map<String, dynamic>);
+
+  /// Open jobs (accepted or in progress), or with [past] completed and cancelled ones.
   Future<List<Booking>> jobs({bool past = false}) async {
     final list = unwrapData(await _client.get('/supplier/jobs', query: {'scope': past ? 'past' : 'upcoming'})) as List;
     return list.map((e) => Booking.fromJson(e as Map<String, dynamic>)).toList();

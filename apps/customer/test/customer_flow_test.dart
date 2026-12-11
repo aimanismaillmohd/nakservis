@@ -14,6 +14,7 @@ class FakeApi {
   String? fullName;
   Map<String, dynamic>? booking;
   Map<String, dynamic>? lastBookingBody;
+  Map<String, dynamic>? lastReviewBody;
 
   static const muar = {'id': 'a0', 'state': 'Johor', 'name': 'Muar', 'slug': 'johor-muar', 'is_open': false};
   static const kl = {'id': 'a1', 'state': 'Kuala Lumpur', 'name': 'Kuala Lumpur', 'slug': 'kuala-lumpur', 'is_open': true};
@@ -102,6 +103,19 @@ class FakeApi {
         return ok({'data': booking}, 201);
       case 'GET /api/v1/customer/bookings/b1':
         return ok({'data': booking});
+      case 'POST /api/v1/customer/bookings/b1/quotations/q1/approve':
+        final q = (booking!['quotations'] as List).first as Map<String, dynamic>;
+        booking = {
+          ...booking!,
+          'quotations': [
+            {...q, 'status': 'approved'},
+          ],
+        };
+        return ok({'data': booking});
+      case 'POST /api/v1/customer/bookings/b1/review':
+        lastReviewBody = body;
+        booking = {...booking!, 'review': body};
+        return ok({'data': booking}, 201);
       case 'POST /api/v1/customer/bookings/b1/cancel':
         booking = {...booking!, 'status': 'cancelled', 'cancelled_by': 'customer'};
         return ok({'data': booking});
@@ -114,8 +128,21 @@ class FakeApi {
   });
 }
 
+/// Scrolls the current list back to the top, then pulls down to refresh.
+Future<void> pullToRefresh(WidgetTester tester) async {
+  final list = find.byType(Scrollable).first;
+  await tester.fling(list, const Offset(0, 3000), 5000);
+  await tester.pumpAndSettle();
+  await tester.fling(list, const Offset(0, 400), 1000);
+  await tester.pumpAndSettle();
+}
+
 /// Scrolls [finder] into view, then taps it.
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    // Not built yet: further down a lazy list.
+    await tester.scrollUntilVisible(finder, 300, scrollable: find.byType(Scrollable).first);
+  }
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
@@ -268,6 +295,69 @@ void main() {
     await tapVisible(tester, find.widgetWithText(TextButton, 'Cancel booking'));
     expect(find.text('Booking cancelled'), findsOneWidget);
     expect(find.text('Cancel booking'), findsNothing);
+  });
+
+  testWidgets('customer approves a quotation, then pays and rates the supplier', (tester) async {
+    final fake = FakeApi()
+      ..profileComplete = true
+      ..fullName = 'Aiman Ismail'
+      ..booking = {
+        'id': 'b1',
+        'reference': 'NKS-7K3F9Q',
+        'status': 'accepted',
+        'service': {...FakeApi.service('s2', 'Chemical wash'), 'category': FakeApi.aircond},
+        'area': FakeApi.petaling,
+        'address': 'No. 12, Jalan Melati 3',
+        'preferred_date': '2026-12-12',
+        'visit_time': '10:30',
+        'supplier': {'id': 'p1', 'business_name': 'Ahmad Cool Services', 'contact_name': 'Ahmad Zaki', 'phone': '+60198887766'},
+        'quotations': [
+          {
+            'id': 'q1',
+            'status': 'pending',
+            'total_sen': 32050,
+            'note': 'Includes transport.',
+            'items': [
+              {'description': 'Chemical wash (1.0 hp)', 'quantity': 2, 'unit_price_sen': 12000, 'amount_sen': 24000},
+              {'description': 'Gas top-up', 'quantity': 1, 'unit_price_sen': 8050, 'amount_sen': 8050},
+            ],
+          },
+        ],
+      };
+    await pumpApp(tester, fake, savedToken: 'saved');
+
+    // Open bookings show on Home
+    await tapVisible(tester, find.textContaining('NKS-7K3F9Q'));
+    expect(find.text('Needs your answer'), findsOneWidget);
+    expect(find.text('2 × RM 120.00'), findsOneWidget);
+    expect(find.text('RM 320.50'), findsOneWidget);
+    expect(find.text('Note: Includes transport.'), findsOneWidget);
+
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'Approve'));
+    expect(find.text('Approve RM 320.50?'), findsOneWidget);
+    await tapVisible(tester, find.widgetWithText(TextButton, 'Approve'));
+    expect(fake.requests, contains('POST /api/v1/customer/bookings/b1/quotations/q1/approve'));
+    expect(find.text('Approved'), findsOneWidget);
+    expect(find.text('Needs your answer'), findsNothing);
+
+    // The supplier finishes; pull to refresh
+    fake.booking = {...fake.booking!, 'status': 'completed', 'final_amount_sen': 32050};
+    await pullToRefresh(tester);
+    expect(find.text('Job done'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('Pay Ahmad Cool Services directly'), 300,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('RM 320.50'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Choose a rating'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Cancel booking'), findsNothing);
+
+    // Rate
+    expect(find.text('Choose a rating'), findsOneWidget);
+    await tapVisible(tester, find.byTooltip('4 stars'));
+    await tester.enterText(find.widgetWithText(TextField, 'Comment (optional)'), 'Neat and on time.');
+    await tapVisible(tester, find.text('Submit rating'));
+    expect(fake.lastReviewBody, {'rating': 4, 'comment': 'Neat and on time.'});
+    expect(find.text('Your rating'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '4 out of 5 stars'), findsOneWidget);
   });
 
   testWidgets('returning customer lands on home and can search', (tester) async {

@@ -40,6 +40,11 @@ class SupplierProfile extends Model
             ->withTimestamps();
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
     public function areas(): BelongsToMany
     {
         return $this->belongsToMany(Area::class, 'supplier_areas')

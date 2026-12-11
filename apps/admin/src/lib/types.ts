@@ -44,6 +44,7 @@ export type SupplierProfile = {
   services?: Service[];
   availability?: { day_of_week: number; start_time: string; end_time: string }[];
   areas?: Area[];
+  rating?: { average: number | null; count: number };
 };
 
 export type Area = {
@@ -57,7 +58,18 @@ export type Area = {
   approved_suppliers_count?: number;
 };
 
-export type BookingStatus = "matching" | "accepted" | "no_supplier" | "cancelled";
+export type BookingStatus = "matching" | "accepted" | "in_progress" | "completed" | "no_supplier" | "cancelled";
+
+export type Quotation = {
+  id: string;
+  status: "pending" | "approved" | "declined" | "replaced" | "withdrawn";
+  items: { description: string; quantity: number; unit_price_sen: number; amount_sen: number }[];
+  total_sen: number;
+  note: string | null;
+  sent_at: string;
+  responded_at: string | null;
+  decline_reason: string | null;
+};
 
 export type BookingInvitation = {
   id: string;
@@ -82,8 +94,13 @@ export type Booking = {
   supplier?: { id: string; business_name: string | null; contact_name: string | null; phone: string | null };
   customer?: { name: string | null; phone: string | null };
   invitations?: BookingInvitation[];
+  quotations?: Quotation[];
+  review?: { rating: number; comment: string | null; created_at: string } | null;
+  final_amount_sen: number | null;
   created_at: string;
   accepted_at: string | null;
+  started_at: string | null;
+  completed_at: string | null;
   cancelled_at: string | null;
   cancelled_by: "customer" | "admin" | null;
   cancel_reason: string | null;
