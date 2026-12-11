@@ -15,8 +15,9 @@ class FakeApi {
   Map<String, dynamic>? booking;
   Map<String, dynamic>? lastBookingBody;
 
-  static const cheras = {'id': 'a1', 'state': 'Kuala Lumpur', 'name': 'Cheras', 'slug': 'kuala-lumpur-cheras'};
-  static const ampang = {'id': 'a2', 'state': 'Selangor', 'name': 'Ampang', 'slug': 'selangor-ampang'};
+  static const muar = {'id': 'a0', 'state': 'Johor', 'name': 'Muar', 'slug': 'johor-muar', 'is_open': false};
+  static const kl = {'id': 'a1', 'state': 'Kuala Lumpur', 'name': 'Kuala Lumpur', 'slug': 'kuala-lumpur', 'is_open': true};
+  static const petaling = {'id': 'a2', 'state': 'Selangor', 'name': 'Petaling', 'slug': 'selangor-petaling', 'is_open': true};
 
   Map<String, dynamic> get profile => {
         'full_name': fullName,
@@ -82,7 +83,7 @@ class FakeApi {
         ];
         return ok({'data': all.where((s) => (s['name'] as String).toLowerCase().contains(q.toLowerCase())).toList()});
       case 'GET /api/v1/areas':
-        return ok({'data': [cheras, ampang]});
+        return ok({'data': [muar, kl, petaling]});
       case 'GET /api/v1/customer/bookings':
         return ok({'data': [?booking]});
       case 'POST /api/v1/customer/bookings':
@@ -92,7 +93,7 @@ class FakeApi {
           'reference': 'NKS-7K3F9Q',
           'status': 'matching',
           'service': {...service('s2', 'Chemical wash'), 'category': aircond},
-          'area': cheras,
+          'area': petaling,
           'address': body['address'],
           'preferred_date': body['preferred_date'],
           'notes': body['notes'],
@@ -208,13 +209,25 @@ void main() {
     expect(find.text('Enter the address.'), findsOneWidget);
     expect(find.text('Choose a date.'), findsOneWidget);
 
-    // Area: search, then pick
+    // Area: a district that is not open says "coming soon" and cannot be picked
     await tapVisible(tester, find.text('Choose your area'));
-    await tester.enterText(find.byType(TextField), 'amp');
+    expect(find.text('Coming soon'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Selangor')).dy < tester.getTopLeft(find.text('Johor')).dy,
+      isTrue,
+      reason: 'states with open districts are listed first',
+    );
+    await tapVisible(tester, find.text('Muar'));
+    expect(find.text('Coming soon to Muar'), findsOneWidget);
+    await tapVisible(tester, find.text('OK'));
+    expect(find.text('Your area'), findsOneWidget, reason: 'still choosing');
+
+    // Search, then pick an open district
+    await tester.enterText(find.byType(TextField), 'pet');
     await tester.pumpAndSettle();
-    expect(find.text('Cheras'), findsNothing);
-    await tapVisible(tester, find.text('Ampang'));
-    expect(find.text('Ampang, Selangor'), findsOneWidget);
+    expect(find.text('Muar'), findsNothing);
+    await tapVisible(tester, find.text('Petaling'));
+    expect(find.text('Petaling, Selangor'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Service address'), 'No. 12, Jalan Melati 3');
 

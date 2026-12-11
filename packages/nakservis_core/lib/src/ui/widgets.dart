@@ -139,6 +139,25 @@ class PhoneLink extends StatelessWidget {
   }
 }
 
+/// Small grey pill for a district that does not take bookings yet.
+class ComingSoonLabel extends StatelessWidget {
+  const ComingSoonLabel({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+          color: NakColors.background, borderRadius: BorderRadius.circular(8)),
+      child: const Text(
+        'Coming soon',
+        style: TextStyle(
+            color: NakColors.muted, fontSize: 12, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
 /// A coloured pill for a booking's status.
 class BookingStatusChip extends StatelessWidget {
   const BookingStatusChip(this.status, {super.key});

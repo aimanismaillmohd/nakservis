@@ -1,20 +1,22 @@
 import Link from "next/link";
 import { api } from "@/lib/api";
-import type { Booking, Category, Paginated, SupplierProfile, User } from "@/lib/types";
+import type { Area, Booking, Category, Paginated, SupplierProfile, User } from "@/lib/types";
 import { Card, PageHeader } from "@/components/ui";
 
 // Live, per-admin data: always fetched fresh (loading.tsx shows while it loads).
 export const instant = false;
 
 export default async function OverviewPage() {
-  const [pending, suppliers, customers, categories, matching, noSupplier] = await Promise.all([
+  const [pending, suppliers, customers, categories, matching, noSupplier, areas] = await Promise.all([
     api<Paginated<SupplierProfile>>("/admin/suppliers?status=pending"),
     api<Paginated<User>>("/admin/users?role=supplier"),
     api<Paginated<User>>("/admin/users?role=customer"),
     api<{ data: Category[] }>("/admin/categories"),
     api<Paginated<Booking>>("/admin/bookings?status=matching"),
     api<Paginated<Booking>>("/admin/bookings?status=no_supplier"),
+    api<{ data: Area[] }>("/admin/areas"),
   ]);
+  const openDistricts = areas.data.filter((a) => a.is_open && a.is_active !== false).length;
   const activeCategories = categories.data.filter((c) => c.is_active).length;
   const services = categories.data.reduce((n, c) => n + (c.services_count ?? 0), 0);
 
@@ -26,6 +28,7 @@ export default async function OverviewPage() {
     { label: "Customers", value: customers.meta.total, href: "/users?role=customer" },
     { label: "Active categories", value: `${activeCategories} / ${categories.data.length}`, href: "/catalogue" },
     { label: "Services in catalogue", value: services, href: "/catalogue" },
+    { label: "Open districts", value: `${openDistricts} / ${areas.data.length}`, href: "/areas" },
   ];
 
   return (

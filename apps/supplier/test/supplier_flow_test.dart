@@ -42,9 +42,12 @@ class FakeApi {
   ];
 
   static final areas = [
-    {'id': 'a1', 'state': 'Kuala Lumpur', 'name': 'Cheras', 'slug': 'kuala-lumpur-cheras'},
-    {'id': 'a2', 'state': 'Kuala Lumpur', 'name': 'Setapak', 'slug': 'kuala-lumpur-setapak'},
-    {'id': 'a3', 'state': 'Selangor', 'name': 'Ampang', 'slug': 'selangor-ampang'},
+    // Ordered by state like the API; Johor is not open yet.
+    {'id': 'a0', 'state': 'Johor', 'name': 'Kluang', 'slug': 'johor-kluang', 'is_open': false},
+    {'id': 'a4', 'state': 'Johor', 'name': 'Muar', 'slug': 'johor-muar', 'is_open': false},
+    {'id': 'a3', 'state': 'Kuala Lumpur', 'name': 'Kuala Lumpur', 'slug': 'kuala-lumpur', 'is_open': true},
+    {'id': 'a1', 'state': 'Selangor', 'name': 'Klang', 'slug': 'selangor-klang', 'is_open': true},
+    {'id': 'a2', 'state': 'Selangor', 'name': 'Petaling', 'slug': 'selangor-petaling', 'is_open': true},
   ];
 
   List<Map<String, dynamic>> get myServices => catalogue.where((s) => serviceIds.contains(s['id'])).toList();
@@ -195,10 +198,18 @@ void main() {
 
     // Areas
     await tapVisible(tester, find.text('Areas you cover'));
-    await tapVisible(tester, find.text('Select all').first); // Kuala Lumpur comes first
-    await tapVisible(tester, find.text('Save 2 areas'));
-    expect(fake.areaIds, {'a1', 'a2'});
-    expect(find.text('2 areas: Cheras, Setapak'), findsOneWidget);
+    // States with open districts come first; Johor (coming soon) starts folded away.
+    expect(find.text('Muar'), findsNothing);
+    expect(find.text('0 of 2 selected · coming soon'), findsOneWidget);
+    await tapVisible(tester, find.text('Select all').at(1)); // Kuala Lumpur, then Selangor
+    await tapVisible(tester, find.text('Johor'));
+    expect(find.text('Coming soon'), findsNWidgets(2));
+    await tester.pump(const Duration(seconds: 5)); // let the "Services saved" message clear
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Muar'));
+    await tapVisible(tester, find.text('Save 3 areas'));
+    expect(fake.areaIds, {'a1', 'a2', 'a4'});
+    expect(find.text('3 areas: Muar, Klang, Petaling'), findsOneWidget);
 
     // Working hours: Monday 09:00–18:00, copied to Tue–Fri
     await tapVisible(tester, find.text('Weekly working hours (optional)'));
@@ -269,7 +280,7 @@ void main() {
             'id': 'b1',
             'reference': 'NKS-7K3F9Q',
             'service': FakeApi.catalogue[1],
-            'area': FakeApi.areas[0],
+            'area': FakeApi.areas.firstWhere((a) => a['id'] == 'a1'),
             'preferred_date': '2026-12-12',
             'notes': 'Aircond drips water.',
           },
@@ -308,5 +319,20 @@ void main() {
     test('allows touching ranges', () => expect(dayProblem([r(9, 12), r(12, 15)]), isNull));
     test('rejects overlaps', () => expect(dayProblem([r(9, 13), r(12, 15)]), 'These hours overlap.'));
     test('rejects end before start', () => expect(dayProblem([r(15, 9)]), 'End time must be after start time.'));
+  });
+
+  testWidgets('verified supplier whose areas are all coming soon is told why no invitations arrive', (tester) async {
+    final fake = FakeApi()
+      ..profile.addAll({
+        'business_name': 'Johor Cool',
+        'business_type': 'individual',
+        'contact_name': 'Faiz',
+        'verification_status': 'approved',
+      })
+      ..serviceIds = {'s2'}
+      ..areaIds = {'a0'};
+    await pumpApp(tester, fake, savedToken: 'saved');
+
+    expect(find.textContaining('None of your areas are open for bookings yet'), findsOneWidget);
   });
 }

@@ -108,7 +108,14 @@ export async function cancelBooking(id: string, _: ActionState, form: FormData):
 export async function createArea(_: ActionState, form: FormData): Promise<ActionState> {
   return run(
     () => api("/admin/areas", { method: "POST", body: { state: text(form, "state"), name: text(form, "name") } }),
-    "Area added.",
+    "District added. It starts as \"Coming soon\": open it when you are ready.",
+  );
+}
+
+export async function setAreaOpen(id: string, open: boolean): Promise<ActionState> {
+  return run(
+    () => api(`/admin/areas/${id}`, { method: "PATCH", body: { is_open: open } }),
+    open ? "District opened. Customers can book there now." : "District closed. Customers see \"Coming soon\".",
   );
 }
 

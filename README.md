@@ -35,7 +35,7 @@ cd apps/api
 cp .env.example .env        # set DB_USERNAME to your macOS username
 composer install
 php artisan key:generate
-php artisan migrate --seed          # seeds the service catalogue and areas
+php artisan migrate --seed          # seeds the service catalogue and all districts
 php artisan nakservis:create-admin you@example.com "Your Name"
 php artisan serve
 php artisan schedule:work           # in another window: closes expired supplier invitations

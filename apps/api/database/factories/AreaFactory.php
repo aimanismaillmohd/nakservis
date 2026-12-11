@@ -19,6 +19,13 @@ class AreaFactory extends Factory
             'slug' => Str::slug('kuala-lumpur-'.$name),
             'sort_order' => 0,
             'is_active' => true,
+            'is_open' => true,
         ];
+    }
+
+    /** A district customers cannot book in yet. */
+    public function notOpen(): static
+    {
+        return $this->state(['is_open' => false]);
     }
 }

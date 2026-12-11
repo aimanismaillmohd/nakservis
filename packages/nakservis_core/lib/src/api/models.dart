@@ -267,21 +267,33 @@ class SupplierProfile {
 
 /// A place customers book in and suppliers cover, e.g. Kuala Lumpur › Cheras.
 class Area {
-  const Area({required this.id, required this.state, required this.name, required this.slug});
+  const Area({
+    required this.id,
+    required this.state,
+    required this.name,
+    required this.slug,
+    this.isOpen = true,
+  });
 
   factory Area.fromJson(Map<String, dynamic> json) => Area(
         id: json['id'] as String,
         state: json['state'] as String,
         name: json['name'] as String,
         slug: json['slug'] as String,
+        isOpen: json['is_open'] as bool? ?? true,
       );
 
   final String id;
   final String state;
+
+  /// The district, e.g. "Petaling".
   final String name;
   final String slug;
 
-  /// "Cheras, Kuala Lumpur"; just "Putrajaya" when the name is the state.
+  /// Customers can book here. A district that is not open shows as "Coming soon".
+  final bool isOpen;
+
+  /// "Petaling, Selangor"; just "Putrajaya" when the name is the state.
   String get label => name == state ? name : '$name, $state';
 }
 
@@ -422,4 +434,15 @@ List<(String state, List<Area> areas)> groupAreasByState(Iterable<Area> areas) {
     groups.putIfAbsent(a.state, () => []).add(a);
   }
   return [for (final e in groups.entries) (e.key, e.value)];
+}
+
+/// Like [groupAreasByState], but states with an open district come first
+/// (keeping their order otherwise).
+List<(String state, List<Area> areas)> groupAreasOpenFirst(
+    Iterable<Area> areas) {
+  final groups = groupAreasByState(areas);
+  return [
+    ...groups.where((g) => g.$2.any((a) => a.isOpen)),
+    ...groups.where((g) => !g.$2.any((a) => a.isOpen)),
+  ];
 }

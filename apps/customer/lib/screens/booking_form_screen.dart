@@ -219,7 +219,8 @@ class _PickerField extends StatelessWidget {
   }
 }
 
-/// Choose one area, grouped by state, with search.
+/// Choose one district, grouped by state, with search. Districts that are not
+/// open show "Coming soon" and cannot be picked.
 class AreaPickerScreen extends StatefulWidget {
   const AreaPickerScreen({super.key, this.selected});
 
@@ -232,6 +233,24 @@ class AreaPickerScreen extends StatefulWidget {
 class _AreaPickerScreenState extends State<AreaPickerScreen> {
   late Future<List<Area>> _future;
   String _query = '';
+
+  void _showComingSoon(Area area) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Coming soon to ${area.name}'),
+        content: Text(
+          "NAKservis! isn't taking bookings in ${area.label} yet. We're "
+          'opening districts across Malaysia one by one. Please check again soon.',
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('OK')),
+        ],
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -257,7 +276,7 @@ class _AreaPickerScreenState extends State<AreaPickerScreen> {
 
           final q = _query.trim().toLowerCase();
           final matches = snap.data!.where((a) => q.isEmpty || a.label.toLowerCase().contains(q));
-          final groups = groupAreasByState(matches);
+          final groups = groupAreasOpenFirst(matches);
           return ListView(
             padding: const EdgeInsets.only(bottom: 24),
             children: [
@@ -265,7 +284,7 @@ class _AreaPickerScreenState extends State<AreaPickerScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                 child: TextField(
                   onChanged: (v) => setState(() => _query = v),
-                  decoration: const InputDecoration(hintText: 'Search areas', prefixIcon: Icon(Icons.search)),
+                  decoration: const InputDecoration(hintText: 'Search your district or state', prefixIcon: Icon(Icons.search)),
                 ),
               ),
               if (groups.isEmpty)
@@ -284,9 +303,18 @@ class _AreaPickerScreenState extends State<AreaPickerScreen> {
                 ),
                 for (final a in areas)
                   ListTile(
-                    title: Text(a.name),
-                    trailing: a.id == widget.selected?.id ? const Icon(Icons.check, color: NakColors.primary) : null,
-                    onTap: () => Navigator.of(context).pop(a),
+                    title: Text(a.name,
+                        style: a.isOpen
+                            ? null
+                            : const TextStyle(color: NakColors.muted)),
+                    trailing: !a.isOpen
+                        ? const ComingSoonLabel()
+                        : a.id == widget.selected?.id
+                            ? const Icon(Icons.check, color: NakColors.primary)
+                            : null,
+                    onTap: a.isOpen
+                        ? () => Navigator.of(context).pop(a)
+                        : () => _showComingSoon(a),
                   ),
               ],
             ],

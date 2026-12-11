@@ -51,8 +51,10 @@ export type Area = {
   state: string;
   name: string;
   slug: string;
+  is_open: boolean;
   sort_order?: number;
   is_active?: boolean;
+  approved_suppliers_count?: number;
 };
 
 export type BookingStatus = "matching" | "accepted" | "no_supplier" | "cancelled";

@@ -9,7 +9,7 @@ Flutter app for suppliers. Sprint 1 covers signing up and getting verified:
 | Dashboard | Verification status (not yet submitted / under review / verified / not approved with reason / suspended), set-up checklist, **Submit for verification** |
 | Business details | Individual or company, business name, SSM number (company), contact person, service area, about. Name, type and SSM number lock while under review or verified |
 | Services you offer | Catalogue grouped by category, tick the services (up to 50) |
-| Areas you cover | Areas grouped by state, "Select all" per state. Required to submit; bookings are matched on these |
+| Areas you cover | Every district in Malaysia, grouped by state (fold open a state; states with open districts first), "Select all" per state. "Coming soon" districts can be chosen but get no bookings until NAKservis! opens them. Required to submit |
 | Invitations (dashboard, once verified) | Bookings offered to you, with time left (2 hours each). Open one to see the job and your hours that day, then **Accept and choose visit time** or **Decline** |
 | Jobs | Upcoming accepted bookings with address and customer name and phone |
 | Weekly working hours | Time ranges per day, Monday first; "Copy Monday's hours to Tue–Fri"; overlaps and end-before-start are flagged before saving |
