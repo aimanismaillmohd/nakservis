@@ -9,9 +9,12 @@ Flutter app for suppliers. Sprint 1 covers signing up and getting verified:
 | Dashboard | Verification status (not yet submitted / under review / verified / not approved with reason / suspended), set-up checklist, **Submit for verification** |
 | Business details | Individual or company, business name, SSM number (company), contact person, service area, about. Name, type and SSM number lock while under review or verified |
 | Services you offer | Catalogue grouped by category, tick the services (up to 50) |
+| Areas you cover | Areas grouped by state, "Select all" per state. Required to submit; bookings are matched on these |
+| Invitations (dashboard, once verified) | Bookings offered to you, with time left (2 hours each). Open one to see the job and your hours that day, then **Accept and choose visit time** or **Decline** |
+| Jobs | Upcoming accepted bookings with address and customer name and phone |
 | Weekly working hours | Time ranges per day, Monday first; "Copy Monday's hours to Tue–Fri"; overlaps and end-before-start are flagged before saving |
 
-Submitting needs business details and at least one service; working hours are recommended but optional (same rule as the API).
+Submitting needs business details, at least one service and at least one area. Working hours are optional to submit, but you are only offered bookings on days you work.
 
 ## Run it
 
@@ -37,4 +40,4 @@ identity fields, a rejected supplier re-submitting, and the hours overlap rules,
 
 ## Not in Sprint 1
 - Verification documents (MyKad, SSM certificate): waiting on the PDPA review.
-- Job invitations, quotations, jobs and earnings (Sprint 2 onwards).
+- Quotations, job progress and earnings (Sprint 3 onwards). Push notifications for new invitations (later): keep the app open or check it regularly.

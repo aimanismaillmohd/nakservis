@@ -43,6 +43,48 @@ export type SupplierProfile = {
   phone?: string;
   services?: Service[];
   availability?: { day_of_week: number; start_time: string; end_time: string }[];
+  areas?: Area[];
+};
+
+export type Area = {
+  id: string;
+  state: string;
+  name: string;
+  slug: string;
+  sort_order?: number;
+  is_active?: boolean;
+};
+
+export type BookingStatus = "matching" | "accepted" | "no_supplier" | "cancelled";
+
+export type BookingInvitation = {
+  id: string;
+  status: "pending" | "accepted" | "declined" | "expired" | "withdrawn";
+  supplier: { id: string; business_name: string | null };
+  sent_at: string;
+  expires_at: string;
+  responded_at: string | null;
+  decline_reason: string | null;
+};
+
+export type Booking = {
+  id: string;
+  reference: string;
+  status: BookingStatus;
+  service?: Service;
+  area?: Area;
+  address: string;
+  preferred_date: string;
+  notes: string | null;
+  visit_time: string | null;
+  supplier?: { id: string; business_name: string | null; contact_name: string | null; phone: string | null };
+  customer?: { name: string | null; phone: string | null };
+  invitations?: BookingInvitation[];
+  created_at: string;
+  accepted_at: string | null;
+  cancelled_at: string | null;
+  cancelled_by: "customer" | "admin" | null;
+  cancel_reason: string | null;
 };
 
 export type User = {

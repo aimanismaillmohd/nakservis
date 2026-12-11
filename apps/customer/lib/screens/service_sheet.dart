@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nakservis_core/nakservis_core.dart';
 
+import 'booking_form_screen.dart';
+
 /// A tappable service row that opens its details.
 class ServiceTile extends StatelessWidget {
   const ServiceTile({super.key, required this.service, this.categoryName});
@@ -32,7 +34,7 @@ class ServiceTile extends StatelessWidget {
   }
 }
 
-/// Service details. Booking arrives in Sprint 2, so the button says so.
+/// Service details with a button to book it.
 Future<void> showServiceSheet(BuildContext context, Service service, {String? categoryName}) {
   final category = categoryName ?? service.category?.name;
   return showModalBottomSheet<void>(
@@ -58,18 +60,22 @@ Future<void> showServiceSheet(BuildContext context, Service service, {String? ca
               const SizedBox(height: 8),
               Text(service.description!, style: const TextStyle(color: NakColors.body, height: 1.45)),
             ],
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: NakColors.amberTint, borderRadius: BorderRadius.circular(12)),
-              child: const Text(
-                'Booking opens soon. You will be able to book this service, get a quotation from a verified '
-                'supplier and pay securely in the app.',
-                style: TextStyle(color: NakColors.amberText, fontSize: 13, height: 1.45),
-              ),
+            const SizedBox(height: 12),
+            const Text(
+              "The final price comes from the supplier's quotation, which you approve before paying.",
+              style: TextStyle(color: NakColors.muted, fontSize: 13, height: 1.45),
             ),
             const SizedBox(height: 16),
-            const FilledButton(onPressed: null, child: Text('Book this service — coming soon')),
+            FilledButton(
+              onPressed: () {
+                final navigator = Navigator.of(context);
+                navigator.pop();
+                navigator.push(MaterialPageRoute<void>(
+                  builder: (_) => BookingFormScreen(service: service, categoryName: category),
+                ));
+              },
+              child: const Text('Book this service'),
+            ),
           ],
         ),
       ),

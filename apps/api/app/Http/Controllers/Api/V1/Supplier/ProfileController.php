@@ -17,7 +17,7 @@ class ProfileController extends Controller
     /** GET /api/v1/supplier/profile */
     public function show(Request $request): SupplierProfileResource
     {
-        return SupplierProfileResource::make($this->profile($request)->load('services', 'availabilities'));
+        return SupplierProfileResource::make($this->profile($request)->load('services', 'availabilities', 'areas'));
     }
 
     /** PUT /api/v1/supplier/profile */
@@ -29,7 +29,7 @@ class ProfileController extends Controller
             'business_type' => ['sometimes', 'required', Rule::in(['individual', 'company'])],
             'ssm_number' => ['nullable', 'string', 'max:30', 'required_if:business_type,company'],
             'contact_name' => ['sometimes', 'required', 'string', 'max:120'],
-            'service_area' => ['sometimes', 'required', 'string', 'max:150'],
+            'service_area' => ['nullable', 'string', 'max:150'], // free-text notes; matching uses areas
             'bio' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -49,7 +49,7 @@ class ProfileController extends Controller
             $request->user()->update(['name' => $data['contact_name']]);
         }
 
-        return SupplierProfileResource::make($profile->load('services', 'availabilities'));
+        return SupplierProfileResource::make($profile->load('services', 'availabilities', 'areas'));
     }
 
     /** POST /api/v1/supplier/profile/submit — sends the profile for admin verification. */
@@ -61,13 +61,16 @@ class ProfileController extends Controller
             return response()->json(['message' => "A profile that is {$profile->verification_status->value} cannot be submitted."], 409);
         }
 
-        $missing = collect(['business_name', 'business_type', 'contact_name', 'service_area'])
+        $missing = collect(['business_name', 'business_type', 'contact_name'])
             ->filter(fn ($field) => blank($profile->{$field}))->values();
         if ($profile->business_type === 'company' && blank($profile->ssm_number)) {
             $missing->push('ssm_number');
         }
         if (! $profile->services()->exists()) {
             $missing->push('services');
+        }
+        if (! $profile->areas()->exists()) {
+            $missing->push('areas');
         }
         if ($missing->isNotEmpty()) {
             return response()->json([
@@ -84,7 +87,7 @@ class ProfileController extends Controller
         ])->save();
         AuditLog::record($request->user(), 'supplier.submitted', $profile, ['from' => $from, 'to' => 'pending']);
 
-        return SupplierProfileResource::make($profile->load('services', 'availabilities'));
+        return SupplierProfileResource::make($profile->load('services', 'availabilities', 'areas'));
     }
 
     private function profile(Request $request): SupplierProfile

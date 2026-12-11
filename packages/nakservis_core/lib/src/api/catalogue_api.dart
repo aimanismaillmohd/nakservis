@@ -26,4 +26,10 @@ class CatalogueApi {
     })) as List;
     return list.map((e) => Service.fromJson(e as Map<String, dynamic>)).toList();
   }
+
+  /// Active areas, grouped by state in API order.
+  Future<List<Area>> areas() async {
+    final list = unwrapData(await _api.get('/areas')) as List;
+    return list.map((e) => Area.fromJson(e as Map<String, dynamic>)).toList();
+  }
 }

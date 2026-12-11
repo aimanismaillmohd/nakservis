@@ -8,7 +8,7 @@ import 'supplier_api.dart';
 /// Everything the screens need from outside.
 class AppServices {
   AppServices({required this.session, required this.catalogue, required this.supplier})
-      : profile = SupplierProfileStore(supplier);
+    : profile = SupplierProfileStore(supplier);
 
   factory AppServices.live(ApiClient api, Session session) =>
       AppServices(session: session, catalogue: CatalogueApi(api), supplier: SupplierApi(api));
@@ -18,8 +18,7 @@ class AppServices {
   final SupplierApi supplier;
   final SupplierProfileStore profile;
 
-  static AppServices of(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_AppServicesScope>()!.services;
+  static AppServices of(BuildContext context) => context.getInheritedWidgetOfExactType<_AppServicesScope>()!.services;
 }
 
 class _AppServicesScope extends InheritedWidget {
@@ -64,11 +63,8 @@ class RootGate extends StatelessWidget {
     return switch (session.status) {
       SessionStatus.restoring => const Scaffold(body: Center(child: CircularProgressIndicator())),
       SessionStatus.unreachable => Scaffold(
-          body: LoadError(
-            message: "Can't reach NAKservis. Check your internet connection.",
-            onRetry: session.restore,
-          ),
-        ),
+        body: LoadError(message: "Can't reach NAKservis. Check your internet connection.", onRetry: session.restore),
+      ),
       SessionStatus.signedOut => const WelcomeScreen(),
       // Keyed by user so a new sign-in starts with a fresh dashboard.
       SessionStatus.signedIn => DashboardScreen(key: ValueKey(session.user?.id)),

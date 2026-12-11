@@ -59,7 +59,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final user = session.user;
       if (user != null) session.updateUser(user.copyWith(name: profile.fullName, customerProfile: profile));
       if (!widget.setup) {
-        messenger.showSnackBar(const SnackBar(content: Text('Profile saved')));
+        messenger
+        ..clearSnackBars()
+        ..showSnackBar(const SnackBar(content: Text('Profile saved')));
         navigator.pop();
       }
       // In setup the root screen switches to Home by itself.

@@ -75,7 +75,9 @@ class _ServicesOfferedScreenState extends State<ServicesOfferedScreen> {
     try {
       await services.supplier.updateServices(_selected);
       await services.profile.load();
-      messenger.showSnackBar(const SnackBar(content: Text('Services saved')));
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(const SnackBar(content: Text('Services saved')));
       navigator.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -108,12 +110,8 @@ class _ServicesOfferedScreenState extends State<ServicesOfferedScreen> {
                 style: TextStyle(color: NakColors.muted, fontSize: 14, height: 1.45),
               ),
               const SizedBox(height: 12),
-              for (final (category, items) in groups) _CategoryGroup(
-                category: category,
-                services: items,
-                selected: _selected,
-                onToggle: _toggle,
-              ),
+              for (final (category, items) in groups)
+                _CategoryGroup(category: category, services: items, selected: _selected, onToggle: _toggle),
             ],
           );
         },
@@ -145,7 +143,12 @@ class _ServicesOfferedScreenState extends State<ServicesOfferedScreen> {
 }
 
 class _CategoryGroup extends StatelessWidget {
-  const _CategoryGroup({required this.category, required this.services, required this.selected, required this.onToggle});
+  const _CategoryGroup({
+    required this.category,
+    required this.services,
+    required this.selected,
+    required this.onToggle,
+  });
 
   final ServiceCategory category;
   final List<Service> services;

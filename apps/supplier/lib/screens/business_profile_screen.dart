@@ -74,7 +74,9 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
       services.profile.set(profile);
       final user = services.session.user;
       if (user != null) services.session.updateUser(user.copyWith(name: profile.contactName));
-      messenger.showSnackBar(const SnackBar(content: Text('Business details saved')));
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(const SnackBar(content: Text('Business details saved')));
       navigator.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -184,16 +186,15 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _area,
-                textCapitalization: TextCapitalization.words,
                 maxLength: 150,
                 decoration: InputDecoration(
-                  labelText: 'Service area',
-                  hintText: 'e.g. Kuala Lumpur, Petaling Jaya, Ampang',
-                  helperText: 'Where you take jobs.',
+                  labelText: 'Coverage notes (optional)',
+                  hintText: 'e.g. No high-rise jobs above 10th floor',
+                  helperText: 'Choose your areas in "Areas you cover". This is just extra detail.',
+                  helperMaxLines: 2,
                   counterText: '',
                   errorText: _fieldErrors['service_area'],
                 ),
-                validator: (v) => _required(v, 'Enter the areas you cover.'),
               ),
               const SizedBox(height: 16),
               TextFormField(

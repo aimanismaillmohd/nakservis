@@ -25,7 +25,11 @@ class FakeApi {
     'rejection_reason': null,
   };
   Set<String> serviceIds = {};
+  Set<String> areaIds = {};
   List<Map<String, dynamic>> slots = [];
+  List<Map<String, dynamic>> invitations = [];
+  List<Map<String, dynamic>> jobs = [];
+  Map<String, dynamic>? lastAcceptBody;
   Map<String, dynamic>? lastAvailabilityBody;
   String? verifiedRole;
 
@@ -37,8 +41,16 @@ class FakeApi {
     {'id': 's3', 'category_id': 'c2', 'name': 'Leak repair', 'slug': 's3', 'category': plumbing},
   ];
 
+  static final areas = [
+    {'id': 'a1', 'state': 'Kuala Lumpur', 'name': 'Cheras', 'slug': 'kuala-lumpur-cheras'},
+    {'id': 'a2', 'state': 'Kuala Lumpur', 'name': 'Setapak', 'slug': 'kuala-lumpur-setapak'},
+    {'id': 'a3', 'state': 'Selangor', 'name': 'Ampang', 'slug': 'selangor-ampang'},
+  ];
+
   List<Map<String, dynamic>> get myServices => catalogue.where((s) => serviceIds.contains(s['id'])).toList();
-  Map<String, dynamic> get fullProfile => {...profile, 'services': myServices, 'availability': slots};
+  List<Map<String, dynamic>> get myAreas => areas.where((a) => areaIds.contains(a['id'])).toList();
+  Map<String, dynamic> get fullProfile =>
+      {...profile, 'services': myServices, 'availability': slots, 'areas': myAreas};
   Map<String, dynamic> get user => {
         'id': 'u1',
         'name': profile['contact_name'],
@@ -81,6 +93,28 @@ class FakeApi {
         lastAvailabilityBody = body;
         slots = (body['slots'] as List).cast<Map<String, dynamic>>();
         return ok({'data': slots});
+      case 'GET /areas':
+        return ok({'data': areas});
+      case 'PUT /supplier/areas':
+        areaIds = {...(body['area_ids'] as List).cast<String>()};
+        return ok({'data': myAreas});
+      case 'GET /supplier/invitations':
+        return ok({'data': invitations});
+      case 'GET /supplier/jobs':
+        return ok({'data': jobs});
+      case 'POST /supplier/invitations/i1/accept':
+        lastAcceptBody = body;
+        final booking = (invitations.first['booking'] as Map<String, dynamic>);
+        final job = {
+          ...booking,
+          'status': 'accepted',
+          'visit_time': body['visit_time'],
+          'address': 'No. 12, Jalan Melati 3, 53100 Kuala Lumpur',
+          'customer': {'name': 'Siti Aminah', 'phone': '+60123456789'},
+        };
+        invitations = [];
+        jobs = [job];
+        return ok({'data': job});
       case 'POST /supplier/profile/submit':
         profile = {...profile, 'verification_status': 'pending', 'submitted_at': '2026-12-11T04:00:00+00:00'};
         return ok({'data': fullProfile});
@@ -132,7 +166,9 @@ void main() {
 
     // Dashboard: draft, cannot submit yet
     expect(find.text('Not yet submitted'), findsOneWidget);
+    await tester.scrollUntilVisible(submitButton(), 200);
     expect(tester.widget<FilledButton>(submitButton()).onPressed, isNull);
+    await tester.scrollUntilVisible(find.text('Business details'), -200);
 
     // Business details: company needs SSM number
     await tapVisible(tester, find.text('Business details'));
@@ -144,7 +180,6 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'Business name'), 'Ahmad Cool Services');
     await tester.enterText(find.widgetWithText(TextFormField, 'SSM registration number'), '202401012345');
     await tester.enterText(find.widgetWithText(TextFormField, 'Contact person'), 'Ahmad Zaki');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Service area'), 'Kuala Lumpur, Ampang');
     await tapVisible(tester, find.text('Save'));
     expect(fake.profile['business_type'], 'company');
     expect(fake.profile['ssm_number'], '202401012345');
@@ -158,6 +193,13 @@ void main() {
     expect(fake.serviceIds, {'s2'});
     expect(find.text('1 service selected'), findsOneWidget);
 
+    // Areas
+    await tapVisible(tester, find.text('Areas you cover'));
+    await tapVisible(tester, find.text('Select all').first); // Kuala Lumpur comes first
+    await tapVisible(tester, find.text('Save 2 areas'));
+    expect(fake.areaIds, {'a1', 'a2'});
+    expect(find.text('2 areas: Cheras, Setapak'), findsOneWidget);
+
     // Working hours: Monday 09:00–18:00, copied to Tue–Fri
     await tapVisible(tester, find.text('Weekly working hours (optional)'));
     await tapVisible(tester, find.byTooltip('Add hours on Monday'));
@@ -168,7 +210,10 @@ void main() {
     expect(sent.first, {'day_of_week': 1, 'start_time': '09:00', 'end_time': '18:00'});
     expect(find.text('Mon, Tue, Wed, Thu, Fri'), findsOneWidget);
 
-    // Submit
+    // Submit (after the "saved" message clears)
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(submitButton(), 200);
     await tapVisible(tester, submitButton());
     await tapVisible(tester, find.text('Submit'));
     expect(fake.requests, contains('POST /supplier/profile/submit'));
@@ -191,12 +236,70 @@ void main() {
         'verification_status': 'rejected',
         'rejection_reason': 'Business name does not match your IC.',
       })
-      ..serviceIds = {'s1'};
+      ..serviceIds = {'s1'}
+      ..areaIds = {'a3'};
     await pumpApp(tester, fake, savedToken: 'saved');
 
     expect(find.text('Not approved'), findsOneWidget);
     expect(find.textContaining('Business name does not match your IC.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.widgetWithText(FilledButton, 'Submit again'), 200);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Submit again')).onPressed, isNotNull);
+  });
+
+  testWidgets('verified supplier accepts an invitation with a visit time', (tester) async {
+    final fake = FakeApi()
+      ..profile.addAll({
+        'business_name': 'Ahmad Cool Services',
+        'business_type': 'individual',
+        'contact_name': 'Ahmad Zaki',
+        'verification_status': 'approved',
+      })
+      ..serviceIds = {'s2'}
+      ..areaIds = {'a1'}
+      // Saturday 9am–6pm.
+      ..slots = [
+        {'day_of_week': 6, 'start_time': '09:00', 'end_time': '18:00'},
+      ]
+      ..invitations = [
+        {
+          'id': 'i1',
+          'status': 'pending',
+          'expires_at': DateTime.now().toUtc().add(const Duration(minutes: 95)).toIso8601String(),
+          'booking': {
+            'id': 'b1',
+            'reference': 'NKS-7K3F9Q',
+            'service': FakeApi.catalogue[1],
+            'area': FakeApi.areas[0],
+            'preferred_date': '2026-12-12',
+            'notes': 'Aircond drips water.',
+          },
+        },
+      ];
+    await pumpApp(tester, fake, savedToken: 'saved');
+
+    expect(find.text('New invitations (1)'), findsOneWidget);
+    expect(find.text('Aircond · Chemical wash'), findsOneWidget);
+    expect(find.textContaining('min left'), findsOneWidget);
+
+    await tapVisible(tester, find.text('Aircond · Chemical wash'));
+    expect(find.text('Aircond drips water.'), findsOneWidget);
+    expect(find.textContaining('Your hours that day: 9:00 am–6:00 pm'), findsOneWidget);
+    expect(find.textContaining('Jalan Melati'), findsNothing, reason: 'no address before accepting');
+
+    await tapVisible(tester, find.text('Accept and choose visit time'));
+    // The time picker opens in text-entry mode at the start of the working day.
+    await tapVisible(tester, find.text('OK'));
+
+    expect(fake.lastAcceptBody, {'visit_time': '09:00'});
+    expect(find.textContaining('Booking accepted'), findsOneWidget);
+    expect(find.text('No. 12, Jalan Melati 3, 53100 Kuala Lumpur'), findsOneWidget);
+    expect(find.text('Siti Aminah'), findsOneWidget);
+    expect(find.text('+60 12-345 6789'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Upcoming jobs (1)'), findsOneWidget);
+    expect(find.text('No invitations right now. New bookings in your areas will appear here.'), findsOneWidget);
   });
 
   group('dayProblem', () {

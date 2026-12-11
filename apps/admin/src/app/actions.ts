@@ -97,3 +97,21 @@ export async function setUserStatus(id: string, status: "active" | "suspended", 
     status === "suspended" ? "User suspended and signed out everywhere." : "User reactivated.",
   );
 }
+
+export async function cancelBooking(id: string, _: ActionState, form: FormData): Promise<ActionState> {
+  return run(
+    () => api(`/admin/bookings/${id}/cancel`, { method: "POST", body: { reason: text(form, "reason") } }),
+    "Booking cancelled. The customer will see your reason.",
+  );
+}
+
+export async function createArea(_: ActionState, form: FormData): Promise<ActionState> {
+  return run(
+    () => api("/admin/areas", { method: "POST", body: { state: text(form, "state"), name: text(form, "name") } }),
+    "Area added.",
+  );
+}
+
+export async function setAreaActive(id: string, active: boolean): Promise<ActionState> {
+  return run(() => api(`/admin/areas/${id}`, { method: "PATCH", body: { is_active: active } }), active ? "Area shown." : "Area hidden.");
+}

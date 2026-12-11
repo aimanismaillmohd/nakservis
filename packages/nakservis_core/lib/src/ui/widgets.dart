@@ -1,4 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../api/models.dart';
+import '../phone.dart';
 
 import '../auth/session.dart';
 import 'theme.dart';
@@ -114,6 +118,45 @@ class LoadError extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A phone number that opens the dialer when tapped.
+class PhoneLink extends StatelessWidget {
+  const PhoneLink(this.e164, {super.key});
+
+  final String e164;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 44), alignment: Alignment.centerLeft),
+      icon: const Icon(Icons.call_outlined, size: 18),
+      label: Text(formatMalaysianMobile(e164)),
+      onPressed: () => launchUrl(Uri(scheme: 'tel', path: e164)),
+    );
+  }
+}
+
+/// A coloured pill for a booking's status.
+class BookingStatusChip extends StatelessWidget {
+  const BookingStatusChip(this.status, {super.key});
+
+  final BookingStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, bg, fg) = switch (status) {
+      BookingStatus.matching => ('Finding a supplier', NakColors.amberTint, NakColors.amberText),
+      BookingStatus.accepted => ('Confirmed', NakColors.primaryTint, NakColors.primaryDark),
+      BookingStatus.noSupplier => ('No supplier found', NakColors.errorTint, const Color(0xFF912018)),
+      BookingStatus.cancelled => ('Cancelled', NakColors.background, NakColors.muted),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+      child: Text(label, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700)),
     );
   }
 }

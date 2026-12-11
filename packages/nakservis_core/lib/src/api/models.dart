@@ -214,6 +214,7 @@ class SupplierProfile {
     this.rejectionReason,
     this.services,
     this.availability,
+    this.areas,
   });
 
   factory SupplierProfile.fromJson(Map<String, dynamic> json) => SupplierProfile(
@@ -231,6 +232,7 @@ class SupplierProfile {
         services: (json['services'] as List?)?.map((e) => Service.fromJson(e as Map<String, dynamic>)).toList(),
         availability:
             (json['availability'] as List?)?.map((e) => AvailabilitySlot.fromJson(e as Map<String, dynamic>)).toList(),
+        areas: (json['areas'] as List?)?.map((e) => Area.fromJson(e as Map<String, dynamic>)).toList(),
       );
 
   final String id;
@@ -250,6 +252,7 @@ class SupplierProfile {
   /// Null when the API did not include them.
   final List<Service>? services;
   final List<AvailabilitySlot>? availability;
+  final List<Area>? areas;
 
   /// Required business fields that are still empty, named as the API names them.
   List<String> get missingDetails => [
@@ -257,8 +260,166 @@ class SupplierProfile {
         if (_blank(businessType)) 'business_type',
         if (businessType == 'company' && _blank(ssmNumber)) 'ssm_number',
         if (_blank(contactName)) 'contact_name',
-        if (_blank(serviceArea)) 'service_area',
       ];
 
   static bool _blank(String? v) => v == null || v.trim().isEmpty;
+}
+
+/// A place customers book in and suppliers cover, e.g. Kuala Lumpur › Cheras.
+class Area {
+  const Area({required this.id, required this.state, required this.name, required this.slug});
+
+  factory Area.fromJson(Map<String, dynamic> json) => Area(
+        id: json['id'] as String,
+        state: json['state'] as String,
+        name: json['name'] as String,
+        slug: json['slug'] as String,
+      );
+
+  final String id;
+  final String state;
+  final String name;
+  final String slug;
+
+  /// "Cheras, Kuala Lumpur"; just "Putrajaya" when the name is the state.
+  String get label => name == state ? name : '$name, $state';
+}
+
+enum BookingStatus {
+  /// Looking for a supplier.
+  matching,
+  accepted,
+
+  /// No supplier took the booking.
+  noSupplier,
+  cancelled;
+
+  static BookingStatus parse(String? value) => switch (value) {
+        'accepted' => accepted,
+        'no_supplier' => noSupplier,
+        'cancelled' => cancelled,
+        _ => matching,
+      };
+
+  bool get canCancel => this == matching || this == accepted;
+}
+
+/// The other side of an accepted booking.
+class BookingContact {
+  const BookingContact({required this.name, this.phone, this.businessName});
+
+  final String name;
+  final String? phone;
+  final String? businessName;
+}
+
+class Booking {
+  const Booking({
+    required this.id,
+    required this.reference,
+    required this.status,
+    required this.preferredDate,
+    this.service,
+    this.area,
+    this.address,
+    this.notes,
+    this.visitTime,
+    this.supplier,
+    this.customer,
+    this.createdAt,
+    this.cancelledBy,
+    this.cancelReason,
+  });
+
+  factory Booking.fromJson(Map<String, dynamic> json) {
+    final s = json['supplier'] as Map<String, dynamic>?;
+    final c = json['customer'] as Map<String, dynamic>?;
+    return Booking(
+      id: json['id'] as String,
+      reference: json['reference'] as String,
+      status: BookingStatus.parse(json['status'] as String?),
+      preferredDate: json['preferred_date'] as String,
+      service: json['service'] is Map<String, dynamic> ? Service.fromJson(json['service'] as Map<String, dynamic>) : null,
+      area: json['area'] is Map<String, dynamic> ? Area.fromJson(json['area'] as Map<String, dynamic>) : null,
+      address: json['address'] as String?,
+      notes: json['notes'] as String?,
+      visitTime: json['visit_time'] as String?,
+      supplier: s == null
+          ? null
+          : BookingContact(
+              name: (s['contact_name'] as String?) ?? '',
+              businessName: s['business_name'] as String?,
+              phone: s['phone'] as String?,
+            ),
+      customer: c == null ? null : BookingContact(name: (c['name'] as String?) ?? '', phone: c['phone'] as String?),
+      createdAt: DateTime.tryParse(json['created_at'] as String? ?? ''),
+      cancelledBy: json['cancelled_by'] as String?,
+      cancelReason: json['cancel_reason'] as String?,
+    );
+  }
+
+  final String id;
+
+  /// e.g. `NKS-7K3F9Q`.
+  final String reference;
+  final BookingStatus status;
+
+  /// `YYYY-MM-DD`, a Malaysian calendar day.
+  final String preferredDate;
+  final Service? service;
+  final Area? area;
+
+  /// Hidden from suppliers until they accept.
+  final String? address;
+  final String? notes;
+
+  /// `HH:MM`, proposed by the supplier when accepting.
+  final String? visitTime;
+  final BookingContact? supplier;
+  final BookingContact? customer;
+  final DateTime? createdAt;
+
+  /// `customer` or `admin`.
+  final String? cancelledBy;
+  final String? cancelReason;
+}
+
+enum InvitationStatus {
+  pending,
+  accepted,
+  declined,
+  expired,
+  withdrawn;
+
+  static InvitationStatus parse(String? value) =>
+      InvitationStatus.values.firstWhere((s) => s.name == value, orElse: () => InvitationStatus.pending);
+}
+
+/// A booking offered to one supplier.
+class Invitation {
+  const Invitation({required this.id, required this.status, required this.expiresAt, required this.booking});
+
+  factory Invitation.fromJson(Map<String, dynamic> json) => Invitation(
+        id: json['id'] as String,
+        status: InvitationStatus.parse(json['status'] as String?),
+        expiresAt: DateTime.parse(json['expires_at'] as String),
+        booking: Booking.fromJson({
+          ...(json['booking'] as Map<String, dynamic>),
+          'status': 'matching',
+        }),
+      );
+
+  final String id;
+  final InvitationStatus status;
+  final DateTime expiresAt;
+  final Booking booking;
+}
+
+/// Areas grouped by state, keeping the API's order.
+List<(String state, List<Area> areas)> groupAreasByState(Iterable<Area> areas) {
+  final groups = <String, List<Area>>{};
+  for (final a in areas) {
+    groups.putIfAbsent(a.state, () => []).add(a);
+  }
+  return [for (final e in groups.entries) (e.key, e.value)];
 }

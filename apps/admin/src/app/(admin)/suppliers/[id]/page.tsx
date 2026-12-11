@@ -27,7 +27,7 @@ export default async function SupplierPage({ params }: PageProps<"/suppliers/[id
     ["SSM number", s.ssm_number],
     ["Contact person", s.contact_name],
     ["Phone", s.phone],
-    ["Service area", s.service_area],
+    ["Coverage notes", s.service_area],
     ["About", s.bio],
     ["Submitted", formatDate(s.submitted_at)],
     ["Verified", formatDate(s.verified_at)],
@@ -63,6 +63,13 @@ export default async function SupplierPage({ params }: PageProps<"/suppliers/[id
             )) : <span className="text-sm text-[#5B6B78]">None selected</span>}
           </div>
 
+          <h2 className="mb-3 mt-8 font-bold">Areas covered</h2>
+          <div className="flex flex-wrap gap-2">
+            {s.areas?.length ? s.areas.map((a) => (
+              <span key={a.id} className="rounded-full bg-[#EAF0F6] px-3 py-1.5 text-sm font-semibold text-[#1F3A52]">{a.name}, {a.state}</span>
+            )) : <span className="text-sm text-[#5B6B78]">None selected. This supplier will not receive bookings.</span>}
+          </div>
+
           <h2 className="mb-3 mt-8 font-bold">Weekly availability</h2>
           {s.availability?.length ? (
             <ul className="flex flex-col gap-1 text-sm">
@@ -75,7 +82,7 @@ export default async function SupplierPage({ params }: PageProps<"/suppliers/[id
           <h2 className="font-bold">Decision</h2>
           {s.verification_status === "pending" ? (
             <>
-              <p className="text-sm text-[#5B6B78]">Check the business name and SSM number against SSM records before approving. Verification documents will be added in a later sprint.</p>
+              <p className="text-sm text-[#5B6B78]">Check the business name and SSM number against SSM records before approving. Verification documents will be added in a later sprint. Bookings are only offered in the areas listed.</p>
               <ActionButton action={approveSupplier.bind(null, s.id)} label="Approve supplier" pendingLabel="Approving…" confirm={`Approve ${s.business_name}? They will be able to receive bookings.`} />
               <div className="h-px bg-[#E3E7EB]" />
               <RejectForm action={rejectSupplier.bind(null, s.id)} />

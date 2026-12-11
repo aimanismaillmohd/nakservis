@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nakservis_core/nakservis_core.dart';
 
+import 'bookings_screen.dart';
 import 'profile_screen.dart';
 
 class AccountScreen extends StatelessWidget {
@@ -49,6 +50,14 @@ class AccountScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.receipt_long_outlined),
+            label: const Text('My bookings'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const BookingsScreen()),
+            ),
+          ),
+          const SizedBox(height: 12),
           OutlinedButton.icon(
             icon: const Icon(Icons.edit_outlined),
             label: const Text('Edit profile'),

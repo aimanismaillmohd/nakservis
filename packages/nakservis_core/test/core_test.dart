@@ -232,8 +232,8 @@ void main() {
           ],
         };
 
-    test('lists missing required details (company needs SSM)', () {
-      expect(SupplierProfile.fromJson(base()).missingDetails, ['ssm_number', 'service_area']);
+    test('lists missing required details (company needs SSM; service area is optional now)', () {
+      expect(SupplierProfile.fromJson(base()).missingDetails, ['ssm_number']);
     });
 
     test('parses status rules and availability', () {
@@ -244,6 +244,58 @@ void main() {
       expect(VerificationStatus.rejected.canSubmit, isTrue);
       expect(p.availability, [const AvailabilitySlot(dayOfWeek: 1, startTime: '09:00', endTime: '18:00')]);
       expect(p.services, isNull, reason: 'not included by the API here');
+    });
+  });
+
+  group('format', () {
+    test('days and times', () {
+      expect(formatDay('2026-12-12'), 'Sat, 12 Dec 2026');
+      expect(toYmd(DateTime(2026, 1, 5)), '2026-01-05');
+      expect(formatTime('09:05'), '9:05 am');
+      expect(formatTime('12:00'), '12:00 pm');
+      expect(formatTime('00:30'), '12:30 am');
+      expect(formatTime('18:45'), '6:45 pm');
+    });
+
+    test('time remaining', () {
+      final now = DateTime(2026, 12, 10, 10);
+      expect(formatRemaining(now.add(const Duration(minutes: 95)), now: now), '1 h 35 min');
+      expect(formatRemaining(now.add(const Duration(minutes: 120)), now: now), '2 h');
+      expect(formatRemaining(now.add(const Duration(minutes: 7)), now: now), '7 min');
+      expect(formatRemaining(now.add(const Duration(seconds: 20)), now: now), 'less than a minute');
+      expect(formatRemaining(now.subtract(const Duration(minutes: 1)), now: now), 'expired');
+    });
+  });
+
+  group('Booking', () {
+    test('parses an accepted booking with both contacts', () {
+      final b = Booking.fromJson({
+        'id': 'b1',
+        'reference': 'NKS-7K3F9Q',
+        'status': 'accepted',
+        'preferred_date': '2026-12-12',
+        'visit_time': '10:30',
+        'area': {'id': 'a1', 'state': 'Kuala Lumpur', 'name': 'Cheras', 'slug': 'kuala-lumpur-cheras'},
+        'supplier': {'id': 'p1', 'business_name': 'Ahmad Cool', 'contact_name': 'Ahmad', 'phone': '+60198887766'},
+        'customer': {'name': 'Siti', 'phone': '+60123456789'},
+      });
+      expect(b.status, BookingStatus.accepted);
+      expect(b.status.canCancel, isTrue);
+      expect(b.area!.label, 'Cheras, Kuala Lumpur');
+      expect(b.supplier!.businessName, 'Ahmad Cool');
+      expect(b.customer!.phone, '+60123456789');
+      expect(BookingStatus.parse('no_supplier'), BookingStatus.noSupplier);
+      expect(BookingStatus.noSupplier.canCancel, isFalse);
+    });
+
+    test('groups areas by state in order', () {
+      const kl = Area(id: '1', state: 'Kuala Lumpur', name: 'Cheras', slug: 'a');
+      const sel = Area(id: '2', state: 'Selangor', name: 'Ampang', slug: 'b');
+      const kl2 = Area(id: '3', state: 'Kuala Lumpur', name: 'Setapak', slug: 'c');
+      final groups = groupAreasByState([kl, sel, kl2]);
+      expect(groups.map((g) => g.$1), ['Kuala Lumpur', 'Selangor']);
+      expect(groups.first.$2.map((a) => a.name), ['Cheras', 'Setapak']);
+      expect(const Area(id: 'p', state: 'Putrajaya', name: 'Putrajaya', slug: 'p').label, 'Putrajaya');
     });
   });
 }

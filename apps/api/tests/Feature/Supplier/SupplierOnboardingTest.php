@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Supplier;
 
+use App\Models\Area;
 use App\Models\AuditLog;
 use App\Models\Service;
 use App\Models\User;
@@ -29,6 +30,8 @@ class SupplierOnboardingTest extends TestCase
         ])->assertOk();
         $service = Service::factory()->create();
         $this->actingAs($this->supplier)->putJson('/api/v1/supplier/services', ['service_ids' => [$service->id]])->assertOk();
+        $area = Area::factory()->create();
+        $this->actingAs($this->supplier)->putJson('/api/v1/supplier/areas', ['area_ids' => [$area->id]])->assertOk();
     }
 
     public function test_company_requires_ssm_number(): void
@@ -42,7 +45,7 @@ class SupplierOnboardingTest extends TestCase
     {
         $this->actingAs($this->supplier)->postJson('/api/v1/supplier/profile/submit')
             ->assertUnprocessable()
-            ->assertJsonPath('missing', ['business_name', 'business_type', 'contact_name', 'service_area', 'services']);
+            ->assertJsonPath('missing', ['business_name', 'business_type', 'contact_name', 'services', 'areas']);
     }
 
     public function test_complete_profile_is_submitted_for_review(): void

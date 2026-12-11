@@ -130,3 +130,39 @@ export function SuspendForm({ action }: { action: Action }) {
     </form>
   );
 }
+
+export function CancelBookingForm({ action }: { action: Action }) {
+  const [state, formAction, pending] = useActionState(action, initial);
+  return (
+    <form action={formAction} className="flex flex-col gap-3">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-[#0F2A3D]">
+        Reason for cancelling (the customer will see this)
+        <textarea name="reason" required maxLength={500} rows={3} className={`${input} h-auto py-2`} placeholder="e.g. Duplicate of booking NKS-…" />
+      </label>
+      <button disabled={pending} className={btn.danger}>{pending ? "Cancelling…" : "Cancel booking"}</button>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+export function AddAreaForm({ action, states }: { action: Action; states: string[] }) {
+  const [state, formAction, pending] = useActionState(action, initial);
+  const ref = useResetOnSuccess(state);
+  return (
+    <form ref={ref} action={formAction} className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-3">
+        <label className="flex min-w-48 flex-1 flex-col gap-1.5 text-sm font-semibold text-[#0F2A3D]">
+          State
+          <input name="state" required maxLength={60} list="area-states" className={input} placeholder="e.g. Selangor" />
+          <datalist id="area-states">{states.map((s) => <option key={s} value={s} />)}</datalist>
+        </label>
+        <label className="flex min-w-48 flex-1 flex-col gap-1.5 text-sm font-semibold text-[#0F2A3D]">
+          Area name
+          <input name="name" required maxLength={100} className={input} placeholder="e.g. Semenyih" />
+        </label>
+      </div>
+      <div><button disabled={pending} className={btn.primary}>{pending ? "Adding…" : "Add area"}</button></div>
+      <Feedback state={state} />
+    </form>
+  );
+}

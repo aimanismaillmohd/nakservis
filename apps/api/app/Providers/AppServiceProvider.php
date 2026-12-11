@@ -35,6 +35,10 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('bookings', fn (Request $request) => [
+            Limit::perHour(10)->by('bookings:'.$request->user()?->id),
+        ]);
+
         RateLimiter::for('admin-login', fn (Request $request) => [
             Limit::perMinute(5)->by('admin-login:'.strtolower((string) $request->input('email')).'|'.$request->ip()),
         ]);

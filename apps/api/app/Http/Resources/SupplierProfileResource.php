@@ -25,6 +25,7 @@ class SupplierProfileResource extends JsonResource
             'rejection_reason' => $this->rejection_reason,
             'services' => ServiceResource::collection($this->whenLoaded('services')),
             'availability' => AvailabilityResource::collection($this->whenLoaded('availabilities')),
+            'areas' => AreaResource::collection($this->whenLoaded('areas')),
             'phone' => $this->whenLoaded('user', fn () => $this->user->phone),
         ];
     }

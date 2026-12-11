@@ -35,10 +35,13 @@ cd apps/api
 cp .env.example .env        # set DB_USERNAME to your macOS username
 composer install
 php artisan key:generate
-php artisan migrate --seed          # seeds the service catalogue
+php artisan migrate --seed          # seeds the service catalogue and areas
 php artisan nakservis:create-admin you@example.com "Your Name"
 php artisan serve
+php artisan schedule:work           # in another window: closes expired supplier invitations
 ```
+
+Booking rules: [ADR 0004](docs/decisions/0004-booking-and-matching.md).
 
 In development, phone login codes are written to `apps/api/storage/logs/laravel.log`
 (search for `[OTP]`). API reference: [docs/api/v1.md](docs/api/v1.md).
