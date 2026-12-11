@@ -1,0 +1,220 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:nakservis_core/nakservis_core.dart';
+
+import '../app.dart';
+
+/// Business details. Name, type and SSM number lock while under review or once verified.
+class BusinessProfileScreen extends StatefulWidget {
+  const BusinessProfileScreen({super.key});
+
+  @override
+  State<BusinessProfileScreen> createState() => _BusinessProfileScreenState();
+}
+
+class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
+  final _formKey = GlobalKey<FormState>();
+  late final SupplierProfile? _initial;
+  late final TextEditingController _businessName;
+  late final TextEditingController _ssm;
+  late final TextEditingController _contact;
+  late final TextEditingController _area;
+  late final TextEditingController _bio;
+  String? _type;
+  Map<String, String?> _fieldErrors = {};
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final services = AppServices.of(context);
+    _initial = services.profile.profile;
+    _businessName = TextEditingController(text: _initial?.businessName ?? '');
+    _ssm = TextEditingController(text: _initial?.ssmNumber ?? '');
+    _contact = TextEditingController(text: _initial?.contactName ?? services.session.user?.name ?? '');
+    _area = TextEditingController(text: _initial?.serviceArea ?? '');
+    _bio = TextEditingController(text: _initial?.bio ?? '');
+    _type = _initial?.businessType;
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_businessName, _ssm, _contact, _area, _bio]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _identityLocked => !(_initial?.verificationStatus.allowsIdentityEdits ?? true);
+
+  Future<void> _save() async {
+    setState(() {
+      _fieldErrors = {};
+      _error = null;
+    });
+    final formOk = _formKey.currentState!.validate();
+    if (_type == null) {
+      setState(() => _fieldErrors = {'business_type': 'Choose individual or company.'});
+    }
+    if (!formOk || _type == null) return;
+
+    setState(() => _saving = true);
+    final services = AppServices.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final profile = await services.supplier.updateProfile(
+        businessName: _businessName.text.trim(),
+        businessType: _type!,
+        ssmNumber: _ssm.text.trim(),
+        contactName: _contact.text.trim(),
+        serviceArea: _area.text.trim(),
+        bio: _bio.text,
+      );
+      services.profile.set(profile);
+      final user = services.session.user;
+      if (user != null) services.session.updateUser(user.copyWith(name: profile.contactName));
+      messenger.showSnackBar(const SnackBar(content: Text('Business details saved')));
+      navigator.pop();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _fieldErrors = {for (final k in e.errors.keys) k: e.fieldError(k)};
+        _error = e.errors.isEmpty ? e.message : null;
+      });
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  String? _required(String? v, String message) => (v == null || v.trim().isEmpty) ? message : null;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final locked = _identityLocked;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Business details')),
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              if (locked) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: NakColors.amberTint, borderRadius: BorderRadius.circular(12)),
+                  child: const Text(
+                    'Business name, type and SSM number are locked while your profile is under review or verified. '
+                    'Contact support to change them.',
+                    style: TextStyle(color: NakColors.amberText, fontSize: 13, height: 1.45),
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
+              Text('Business type', style: text.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'individual', label: Text('Individual'), icon: Icon(Icons.person_outline)),
+                  ButtonSegment(value: 'company', label: Text('Company'), icon: Icon(Icons.business_outlined)),
+                ],
+                selected: {?_type},
+                emptySelectionAllowed: true,
+                showSelectedIcon: false,
+                onSelectionChanged: locked ? null : (s) => setState(() => _type = s.isEmpty ? _type : s.first),
+              ),
+              if (_fieldErrors['business_type'] != null) ...[
+                const SizedBox(height: 6),
+                Text(_fieldErrors['business_type']!, style: const TextStyle(color: NakColors.error, fontSize: 12)),
+              ],
+              const SizedBox(height: 6),
+              Text(
+                _type == 'company'
+                    ? 'Registered with SSM as a company or partnership.'
+                    : 'Working on your own, with or without an SSM sole-proprietor registration.',
+                style: text.bodySmall?.copyWith(color: NakColors.muted),
+              ),
+              const SizedBox(height: 20),
+              TextFormField(
+                controller: _businessName,
+                enabled: !locked,
+                textCapitalization: TextCapitalization.words,
+                maxLength: 150,
+                decoration: InputDecoration(
+                  labelText: 'Business name',
+                  hintText: 'As customers will see it',
+                  counterText: '',
+                  errorText: _fieldErrors['business_name'],
+                ),
+                validator: (v) => _required(v, 'Enter your business name.'),
+              ),
+              if (_type == 'company') ...[
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _ssm,
+                  enabled: !locked,
+                  textCapitalization: TextCapitalization.characters,
+                  maxLength: 30,
+                  decoration: InputDecoration(
+                    labelText: 'SSM registration number',
+                    hintText: 'e.g. 202401012345',
+                    counterText: '',
+                    errorText: _fieldErrors['ssm_number'],
+                  ),
+                  validator: (v) => _required(v, 'Enter your SSM registration number.'),
+                ),
+              ],
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _contact,
+                textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.name],
+                maxLength: 120,
+                decoration: InputDecoration(
+                  labelText: 'Contact person',
+                  helperText: 'The person customers and our team will speak to.',
+                  counterText: '',
+                  errorText: _fieldErrors['contact_name'],
+                ),
+                validator: (v) => _required(v, 'Enter the contact person.'),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _area,
+                textCapitalization: TextCapitalization.words,
+                maxLength: 150,
+                decoration: InputDecoration(
+                  labelText: 'Service area',
+                  hintText: 'e.g. Kuala Lumpur, Petaling Jaya, Ampang',
+                  helperText: 'Where you take jobs.',
+                  counterText: '',
+                  errorText: _fieldErrors['service_area'],
+                ),
+                validator: (v) => _required(v, 'Enter the areas you cover.'),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _bio,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: 1000,
+                decoration: InputDecoration(
+                  labelText: 'About your business (optional)',
+                  hintText: 'Experience, certifications, what you are known for',
+                  alignLabelWithHint: true,
+                  errorText: _fieldErrors['bio'],
+                ),
+              ),
+              if (_error != null) ...[const SizedBox(height: 16), ErrorNotice(_error!)],
+              const SizedBox(height: 24),
+              PrimaryButton(label: 'Save', loading: _saving, onPressed: _save),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

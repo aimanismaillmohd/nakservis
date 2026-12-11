@@ -6,7 +6,7 @@ Service marketplace platform: Customer App, Supplier App, Admin Dashboard and a 
 |---|---|---|
 | `apps/api` | Backend REST API | Laravel 13, PHP 8.5, PostgreSQL 17 |
 | `apps/customer` | Customer mobile app | Flutter 3.50 — see [apps/customer/README.md](apps/customer/README.md) |
-| `apps/supplier` | Supplier mobile app | Flutter (Sprint 1) |
+| `apps/supplier` | Supplier mobile app | Flutter 3.50 — see [apps/supplier/README.md](apps/supplier/README.md) |
 | `packages/nakservis_core` | Shared Flutter code (API client, sign-in, theme) | Dart |
 | `apps/admin` | Admin dashboard | Next.js 16 — see [apps/admin/README.md](apps/admin/README.md) |
 | `docs/` | Architecture, database, decisions (ADRs) | Markdown |
@@ -67,6 +67,14 @@ Install Flutter once: `brew install --cask flutter`. With the API running on por
 cd apps/customer
 flutter pub get
 flutter run -d web-server --web-port 5173    # http://127.0.0.1:5173
+```
+
+## Run the Supplier app
+
+```bash
+cd apps/supplier
+flutter pub get
+flutter run -d web-server --web-port 5174    # http://127.0.0.1:5174
 ```
 
 ## Rules
