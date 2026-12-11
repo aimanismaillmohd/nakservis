@@ -217,4 +217,33 @@ void main() {
       expect(tokens.token, isNull);
     });
   });
+
+  group('SupplierProfile', () {
+    Map<String, dynamic> base() => {
+          'id': 'p1',
+          'business_name': 'Ahmad Cool Services',
+          'business_type': 'company',
+          'ssm_number': null,
+          'contact_name': 'Ahmad',
+          'service_area': ' ',
+          'verification_status': 'pending',
+          'availability': [
+            {'day_of_week': 1, 'start_time': '09:00', 'end_time': '18:00'},
+          ],
+        };
+
+    test('lists missing required details (company needs SSM)', () {
+      expect(SupplierProfile.fromJson(base()).missingDetails, ['ssm_number', 'service_area']);
+    });
+
+    test('parses status rules and availability', () {
+      final p = SupplierProfile.fromJson(base());
+      expect(p.verificationStatus, VerificationStatus.pending);
+      expect(p.verificationStatus.allowsIdentityEdits, isFalse);
+      expect(p.verificationStatus.canSubmit, isFalse);
+      expect(VerificationStatus.rejected.canSubmit, isTrue);
+      expect(p.availability, [const AvailabilitySlot(dayOfWeek: 1, startTime: '09:00', endTime: '18:00')]);
+      expect(p.services, isNull, reason: 'not included by the API here');
+    });
+  });
 }

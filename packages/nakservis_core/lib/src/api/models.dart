@@ -58,8 +58,11 @@ class AppUser {
   final String? email;
   final CustomerProfile? customerProfile;
 
-  /// Raw supplier profile; the Supplier app parses it.
+  /// Raw supplier profile, as the API sent it.
   final Map<String, dynamic>? supplierProfileJson;
+
+  SupplierProfile? get supplierProfile =>
+      supplierProfileJson == null ? null : SupplierProfile.fromJson(supplierProfileJson!);
 
   AppUser copyWith({String? name, CustomerProfile? customerProfile}) => AppUser(
         id: id,
@@ -150,4 +153,112 @@ class OtpRequestResult {
 
   /// Seconds before another code can be requested.
   final int resendIn;
+}
+
+/// Supplier verification: `draft → pending → approved / rejected`; admins can also suspend.
+enum VerificationStatus {
+  draft,
+  pending,
+  approved,
+  rejected,
+  suspended;
+
+  static VerificationStatus parse(String? value) =>
+      VerificationStatus.values.firstWhere((s) => s.name == value, orElse: () => VerificationStatus.draft);
+
+  /// Business name, type and SSM number can change only before review or after a rejection.
+  bool get allowsIdentityEdits => this == draft || this == rejected;
+
+  bool get canSubmit => this == draft || this == rejected;
+}
+
+/// One weekly time slot. [dayOfWeek]: 0 = Sunday … 6 = Saturday. Times are `HH:MM`.
+class AvailabilitySlot {
+  const AvailabilitySlot({required this.dayOfWeek, required this.startTime, required this.endTime});
+
+  factory AvailabilitySlot.fromJson(Map<String, dynamic> json) => AvailabilitySlot(
+        dayOfWeek: (json['day_of_week'] as num).toInt(),
+        startTime: json['start_time'] as String,
+        endTime: json['end_time'] as String,
+      );
+
+  final int dayOfWeek;
+  final String startTime;
+  final String endTime;
+
+  Map<String, dynamic> toJson() => {'day_of_week': dayOfWeek, 'start_time': startTime, 'end_time': endTime};
+
+  @override
+  bool operator ==(Object other) =>
+      other is AvailabilitySlot &&
+      other.dayOfWeek == dayOfWeek &&
+      other.startTime == startTime &&
+      other.endTime == endTime;
+
+  @override
+  int get hashCode => Object.hash(dayOfWeek, startTime, endTime);
+}
+
+class SupplierProfile {
+  const SupplierProfile({
+    required this.id,
+    required this.verificationStatus,
+    this.businessName,
+    this.businessType,
+    this.ssmNumber,
+    this.contactName,
+    this.serviceArea,
+    this.bio,
+    this.submittedAt,
+    this.verifiedAt,
+    this.rejectionReason,
+    this.services,
+    this.availability,
+  });
+
+  factory SupplierProfile.fromJson(Map<String, dynamic> json) => SupplierProfile(
+        id: json['id'] as String,
+        verificationStatus: VerificationStatus.parse(json['verification_status'] as String?),
+        businessName: json['business_name'] as String?,
+        businessType: json['business_type'] as String?,
+        ssmNumber: json['ssm_number'] as String?,
+        contactName: json['contact_name'] as String?,
+        serviceArea: json['service_area'] as String?,
+        bio: json['bio'] as String?,
+        submittedAt: DateTime.tryParse(json['submitted_at'] as String? ?? ''),
+        verifiedAt: DateTime.tryParse(json['verified_at'] as String? ?? ''),
+        rejectionReason: json['rejection_reason'] as String?,
+        services: (json['services'] as List?)?.map((e) => Service.fromJson(e as Map<String, dynamic>)).toList(),
+        availability:
+            (json['availability'] as List?)?.map((e) => AvailabilitySlot.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  final String id;
+  final VerificationStatus verificationStatus;
+  final String? businessName;
+
+  /// `individual` or `company`.
+  final String? businessType;
+  final String? ssmNumber;
+  final String? contactName;
+  final String? serviceArea;
+  final String? bio;
+  final DateTime? submittedAt;
+  final DateTime? verifiedAt;
+  final String? rejectionReason;
+
+  /// Null when the API did not include them.
+  final List<Service>? services;
+  final List<AvailabilitySlot>? availability;
+
+  /// Required business fields that are still empty, named as the API names them.
+  List<String> get missingDetails => [
+        if (_blank(businessName)) 'business_name',
+        if (_blank(businessType)) 'business_type',
+        if (businessType == 'company' && _blank(ssmNumber)) 'ssm_number',
+        if (_blank(contactName)) 'contact_name',
+        if (_blank(serviceArea)) 'service_area',
+      ];
+
+  static bool _blank(String? v) => v == null || v.trim().isEmpty;
 }

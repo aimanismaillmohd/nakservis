@@ -5,7 +5,7 @@ Shared Flutter code for the NAKservis! Customer and Supplier apps. Used as a loc
 | File | What |
 |---|---|
 | `lib/src/api/api_client.dart` | JSON client for `/api/v1`, bearer token, `ApiException` (field errors, `retry_after`) |
-| `lib/src/api/models.dart` | `AppUser`, `CustomerProfile`, `ServiceCategory`, `Service`, `OtpRequestResult` |
+| `lib/src/api/models.dart` | `AppUser`, `CustomerProfile`, `SupplierProfile` (+ `VerificationStatus`, `AvailabilitySlot`), `ServiceCategory`, `Service`, `OtpRequestResult` |
 | `lib/src/api/catalogue_api.dart` | Public catalogue calls |
 | `lib/src/auth/session.dart` | Sign-in state: restore saved token, OTP request/verify, sign out, expire on 401 |
 | `lib/src/auth/token_store.dart` | Secure token storage (Keychain / Keystore) |
