@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 class Booking extends Model
@@ -22,6 +23,9 @@ class Booking extends Model
             'preferred_date' => 'date:Y-m-d',
             'accepted_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'started_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'final_amount_sen' => 'integer',
         ];
     }
 
@@ -77,5 +81,16 @@ class Booking extends Model
     public function invitations(): HasMany
     {
         return $this->hasMany(BookingInvitation::class)->orderBy('created_at');
+    }
+
+    /** Newest first. */
+    public function quotations(): HasMany
+    {
+        return $this->hasMany(Quotation::class)->latest()->orderByDesc('id');
+    }
+
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class);
     }
 }

@@ -26,6 +26,10 @@ class SupplierProfileResource extends JsonResource
             'services' => ServiceResource::collection($this->whenLoaded('services')),
             'availability' => AvailabilityResource::collection($this->whenLoaded('availabilities')),
             'areas' => AreaResource::collection($this->whenLoaded('areas')),
+            'rating' => $this->when($this->reviews_count !== null, fn () => [
+                'average' => $this->reviews_count ? round((float) $this->reviews_avg_rating, 1) : null,
+                'count' => (int) $this->reviews_count,
+            ]),
             'phone' => $this->whenLoaded('user', fn () => $this->user->phone),
         ];
     }

@@ -38,6 +38,9 @@ const tones: Record<string, string> = {
   // Bookings and invitations
   matching: "bg-[#FDF1D8] text-[#7A4F00]",
   accepted: "bg-[#E6F3F0] text-[#075C4C]",
+  in_progress: "bg-[#EAF0F6] text-[#1F3A52]",
+  completed: "bg-[#E6F3F0] text-[#075C4C]",
+  replaced: "bg-[#EEF1F3] text-[#3D4F5C]",
   no_supplier: "bg-[#FEF3F2] text-[#912018]",
   cancelled: "bg-[#EEF1F3] text-[#3D4F5C]",
   declined: "bg-[#FEF3F2] text-[#912018]",
@@ -49,6 +52,7 @@ const tones: Record<string, string> = {
 export const statusLabels: Record<string, string> = {
   matching: "Finding supplier",
   no_supplier: "No supplier",
+  in_progress: "In progress",
   pending: "Waiting",
 };
 
@@ -75,6 +79,12 @@ export function formatDay(ymd: string | null | undefined): string {
   const [y, m, d] = ymd.split("-").map(Number);
   return new Intl.DateTimeFormat("en-MY", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
     .format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+/** Sen → `RM 1,234.50`. */
+export function formatRM(sen: number | null | undefined): string {
+  if (sen === null || sen === undefined) return "—";
+  return `RM ${(sen / 100).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function formatDate(iso: string | null | undefined): string {

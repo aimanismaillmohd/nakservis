@@ -4,7 +4,7 @@ import { api, ApiError } from "@/lib/api";
 import { cancelBooking } from "@/app/actions";
 import type { Booking } from "@/lib/types";
 import { CancelBookingForm } from "@/components/forms";
-import { Badge, Card, Notice, PageHeader, formatDate, formatDay, statusLabels } from "@/components/ui";
+import { Badge, Card, Notice, PageHeader, formatDate, formatDay, formatRM, statusLabels } from "@/components/ui";
 
 // Live, per-admin data: always fetched fresh (loading.tsx shows while it loads).
 export const instant = false;
@@ -30,6 +30,9 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
     ["Supplier", b.supplier ? `${b.supplier.business_name ?? "—"} · ${b.supplier.contact_name ?? ""} · ${b.supplier.phone ?? ""}` : null],
     ["Booked", formatDate(b.created_at)],
     ["Accepted", formatDate(b.accepted_at)],
+    ["Started", formatDate(b.started_at)],
+    ["Completed", formatDate(b.completed_at)],
+    ["Amount (paid directly)", b.final_amount_sen === null ? null : formatRM(b.final_amount_sen)],
   ];
 
   return (
@@ -60,6 +63,46 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
             ))}
           </dl>
 
+          <h2 className="mb-3 mt-8 font-bold">Quotations</h2>
+          {b.quotations?.length ? (
+            <ol className="flex flex-col gap-3 text-sm">
+              {b.quotations.map((q) => (
+                <li key={q.id} className="rounded-xl border border-[#E3E7EB] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold">{formatRM(q.total_sen)}</span>
+                    <Badge value={q.status} label={statusLabels[q.status]} />
+                  </div>
+                  <table className="mt-2 w-full text-xs">
+                    <tbody>
+                      {q.items.map((it, i) => (
+                        <tr key={i}>
+                          <td className="py-0.5 pr-2">{it.description}</td>
+                          <td className="whitespace-nowrap py-0.5 pr-2 text-[#5B6B78]">{it.quantity} × {formatRM(it.unit_price_sen)}</td>
+                          <td className="whitespace-nowrap py-0.5 text-right">{formatRM(it.amount_sen)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {q.note && <div className="mt-1 text-xs">Note: {q.note}</div>}
+                  <div className="mt-1 text-xs text-[#5B6B78]">
+                    Sent {formatDate(q.sent_at)}{q.responded_at ? ` · answered ${formatDate(q.responded_at)}` : ""}
+                  </div>
+                  {q.decline_reason && <div className="mt-1 text-xs">Customer&rsquo;s reason: {q.decline_reason}</div>}
+                </li>
+              ))}
+            </ol>
+          ) : <p className="text-sm text-[#5B6B78]">{b.status === "accepted" ? "The supplier has not sent a quotation yet." : "None."}</p>}
+
+          {b.review && (
+            <>
+              <h2 className="mb-3 mt-8 font-bold">Customer rating</h2>
+              <p className="text-sm">
+                <span aria-label={`${b.review.rating} out of 5`} className="text-[#E8A317]">{"★".repeat(b.review.rating)}{"☆".repeat(5 - b.review.rating)}</span>
+                {b.review.comment && <span className="ml-2">“{b.review.comment}”</span>}
+              </p>
+            </>
+          )}
+
           <h2 className="mb-3 mt-8 font-bold">Suppliers invited</h2>
           {b.invitations?.length ? (
             <ol className="flex flex-col gap-3 text-sm">
@@ -86,9 +129,13 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
 
         <Card className="flex flex-[1_1_300px] flex-col gap-4 self-start p-6">
           <h2 className="font-bold">Cancel</h2>
-          {b.status === "matching" || b.status === "accepted" ? (
+          {b.status === "matching" || b.status === "accepted" || b.status === "in_progress" ? (
             <>
-              <p className="text-sm text-[#5B6B78]">Cancelling stops matching and tells the customer and any confirmed supplier.</p>
+              <p className="text-sm text-[#5B6B78]">
+                {b.status === "in_progress"
+                  ? "Work has started, so only NAKservis can cancel. Use this for disputes; agree any payment with both sides first."
+                  : "Cancelling stops matching and tells the customer and any confirmed supplier."}
+              </p>
               <CancelBookingForm action={cancelBooking.bind(null, b.id)} />
             </>
           ) : (

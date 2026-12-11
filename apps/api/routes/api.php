@@ -39,6 +39,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 ->middleware('throttle:bookings')->name('bookings.store');
             Route::get('bookings/{booking}', [Customer\BookingController::class, 'show'])->name('bookings.show');
             Route::post('bookings/{booking}/cancel', [Customer\BookingController::class, 'cancel'])->name('bookings.cancel');
+            Route::post('bookings/{booking}/quotations/{quotation}/approve', [Customer\JobController::class, 'approve'])->name('quotations.approve');
+            Route::post('bookings/{booking}/quotations/{quotation}/decline', [Customer\JobController::class, 'decline'])->name('quotations.decline');
+            Route::post('bookings/{booking}/review', [Customer\JobController::class, 'review'])->name('bookings.review');
         });
 
         Route::middleware('role:supplier')->prefix('supplier')->name('supplier.')->group(function () {
@@ -57,6 +60,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::post('invitations/{invitation}/decline', [Supplier\InvitationController::class, 'decline'])->name('invitations.decline');
             Route::get('jobs', [Supplier\JobController::class, 'index'])->name('jobs.index');
             Route::get('jobs/{booking}', [Supplier\JobController::class, 'show'])->name('jobs.show');
+            Route::post('jobs/{booking}/quotations', [Supplier\JobController::class, 'quote'])->name('jobs.quote');
+            Route::post('jobs/{booking}/start', [Supplier\JobController::class, 'start'])->name('jobs.start');
+            Route::post('jobs/{booking}/complete', [Supplier\JobController::class, 'complete'])->name('jobs.complete');
         });
 
         Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {

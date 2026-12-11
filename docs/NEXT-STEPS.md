@@ -27,9 +27,17 @@
 3. ~~Build the Supplier app.~~ Done.
 4. ~~Sprint 2: booking and supplier matching.~~ Done, pull request #4 (rules in `docs/decisions/0004-booking-and-matching.md`).
 5. ~~Areas for all of Malaysia.~~ Done: 161 districts, open or "coming soon", opened from the admin Areas page (`docs/decisions/0005-malaysia-districts.md`).
-6. **Sprint 3: quotations and payment.** The accepted supplier sends an itemised quotation, the customer approves it and pays.
-   Needs your decisions first: payment provider (e.g. FPX via a Malaysian gateway), platform commission rate, and when suppliers are paid.
+6. ~~Sprint 3: quotations, job progress and reviews.~~ Done (`docs/decisions/0006-quotations-and-jobs.md`). Payment is
+   made directly to the supplier for now; in-app payment waits for your choice of provider and commission.
 7. Soon: **push notifications** so suppliers hear about invitations without opening the app (2-hour expiry makes this important).
+8. **Going live: needs your own accounts** (Claude cannot sign up or pay for these):
+   - **SMS provider** for login codes (today they only appear in `apps/api/storage/logs/laravel.log`).
+   - **Hosting** for the API, PostgreSQL and the admin dashboard, with a domain and HTTPS.
+   - **Firebase** project for push notifications (step 7).
+   - **Apple Developer and Google Play** accounts, plus Xcode and the Android SDK on a Mac, to build and publish the phone apps.
+     Until then the apps run in a browser (see "Run it on your Mac").
+   - **Payment gateway** account, and the commission rate, for in-app payment.
+   - The **PDPA review** of contact sharing and supplier documents.
 
 ## Decisions only you can make
 - Which **SMS provider** sends login codes (until then codes appear only in `apps/api/storage/logs/laravel.log`, search `[OTP]`).
@@ -87,4 +95,4 @@ In `apps/api/.env`, set `DB_USERNAME` to your Mac username (`aismail42`).
 
 ## How to continue with Claude
 Open a new Claude Code session **in the cloned `nakservis` folder** and say:
-> "Read docs/NEXT-STEPS.md and continue NAKservis from step 6."
+> "Read docs/NEXT-STEPS.md and continue NAKservis from step 7."

@@ -310,4 +310,49 @@ void main() {
       expect(groupAreasOpenFirst([muar, petaling]).map((g) => g.$1), ['Selangor', 'Johor']);
     });
   });
+
+  group('quotations and money', () {
+    test('formats and parses ringgit in sen', () {
+      expect(formatRinggit(0), 'RM 0.00');
+      expect(formatRinggit(32050), 'RM 320.50');
+      expect(formatRinggit(123456789), 'RM 1,234,567.89');
+      expect(parseRinggit('120'), 12000);
+      expect(parseRinggit('120.5'), 12050);
+      expect(parseRinggit('RM 1,200.05'), 120005);
+      expect(parseRinggit('12.345'), isNull);
+      expect(parseRinggit('abc'), isNull);
+      expect(parseRinggit(''), isNull);
+    });
+
+    test('a booking with quotations and a review', () {
+      final b = Booking.fromJson({
+        'id': 'b1',
+        'reference': 'NKS-7K3F9Q',
+        'status': 'completed',
+        'preferred_date': '2026-12-12',
+        'final_amount_sen': 32050,
+        'review': {'rating': 4, 'comment': 'Neat'},
+        'quotations': [
+          {
+            'id': 'q2',
+            'status': 'approved',
+            'total_sen': 32050,
+            'items': [
+              {'description': 'Chemical wash', 'quantity': 2, 'unit_price_sen': 12000, 'amount_sen': 24000},
+              {'description': 'Gas top-up', 'quantity': 1, 'unit_price_sen': 8050, 'amount_sen': 8050},
+            ],
+          },
+          {'id': 'q1', 'status': 'declined', 'total_sen': 40000, 'items': [], 'decline_reason': 'Too much'},
+        ],
+      });
+      expect(b.status, BookingStatus.completed);
+      expect(b.status.isOpen, isFalse);
+      expect(b.status.canCancel, isFalse);
+      expect(b.approvedQuotation!.items.first.amountSen, 24000);
+      expect(b.pendingQuotation, isNull);
+      expect(b.quotations.last.declineReason, 'Too much');
+      expect(b.review!.rating, 4);
+      expect(BookingStatus.parse('in_progress'), BookingStatus.inProgress);
+    });
+  });
 }

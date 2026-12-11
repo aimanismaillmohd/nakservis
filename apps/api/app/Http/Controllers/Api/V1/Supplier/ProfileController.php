@@ -17,7 +17,7 @@ class ProfileController extends Controller
     /** GET /api/v1/supplier/profile */
     public function show(Request $request): SupplierProfileResource
     {
-        return SupplierProfileResource::make($this->profile($request)->load('services', 'availabilities', 'areas'));
+        return SupplierProfileResource::make($this->profile($request)->load('services', 'availabilities', 'areas')->loadCount('reviews')->loadAvg('reviews', 'rating'));
     }
 
     /** PUT /api/v1/supplier/profile */
@@ -49,7 +49,7 @@ class ProfileController extends Controller
             $request->user()->update(['name' => $data['contact_name']]);
         }
 
-        return SupplierProfileResource::make($profile->load('services', 'availabilities', 'areas'));
+        return SupplierProfileResource::make($profile->load('services', 'availabilities', 'areas')->loadCount('reviews')->loadAvg('reviews', 'rating'));
     }
 
     /** POST /api/v1/supplier/profile/submit — sends the profile for admin verification. */
@@ -87,7 +87,7 @@ class ProfileController extends Controller
         ])->save();
         AuditLog::record($request->user(), 'supplier.submitted', $profile, ['from' => $from, 'to' => 'pending']);
 
-        return SupplierProfileResource::make($profile->load('services', 'availabilities', 'areas'));
+        return SupplierProfileResource::make($profile->load('services', 'availabilities', 'areas')->loadCount('reviews')->loadAvg('reviews', 'rating'));
     }
 
     private function profile(Request $request): SupplierProfile

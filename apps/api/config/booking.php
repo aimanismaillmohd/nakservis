@@ -16,4 +16,9 @@ return [
 
     // Bookings a customer may have waiting for a supplier at once.
     'max_open_per_customer' => (int) env('BOOKING_MAX_OPEN_PER_CUSTOMER', 3),
+
+    // Quotations (ADR 0006). Amounts in sen: RM 1 = 100 sen.
+    'max_quotations' => (int) env('BOOKING_MAX_QUOTATIONS', 5),
+    'max_quotation_items' => 20,
+    'max_quotation_total_sen' => (int) env('BOOKING_MAX_QUOTATION_TOTAL_SEN', 5_000_000), // RM 50,000
 ];

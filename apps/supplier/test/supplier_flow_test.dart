@@ -64,6 +64,8 @@ class FakeApi {
         'supplier_profile': profile,
       };
 
+  Map<String, dynamic>? lastQuoteBody;
+
   late final client = MockClient(_handle);
 
   Future<http.Response> _handle(http.Request r) async {
@@ -104,7 +106,44 @@ class FakeApi {
       case 'GET /supplier/invitations':
         return ok({'data': invitations});
       case 'GET /supplier/jobs':
-        return ok({'data': jobs});
+        final past = r.url.queryParameters['scope'] == 'past';
+        return ok({
+          'data': jobs.where((j) => ['completed', 'cancelled'].contains(j['status']) == past).toList(),
+        });
+      case 'GET /supplier/jobs/b1':
+        return ok({'data': jobs.first});
+      case 'POST /supplier/jobs/b1/quotations':
+        lastQuoteBody = body;
+        final items = [
+          for (final i in body['items'] as List)
+            {...i as Map<String, dynamic>, 'amount_sen': (i['quantity'] as int) * (i['unit_price_sen'] as int)},
+        ];
+        jobs = [
+          {
+            ...jobs.first,
+            'quotations': [
+              {
+                'id': 'q1',
+                'status': 'pending',
+                'items': items,
+                'total_sen': items.fold<int>(0, (t, i) => t + (i['amount_sen'] as int)),
+                'note': body['note'],
+              },
+            ],
+          },
+        ];
+        return ok({'data': jobs.first});
+      case 'POST /supplier/jobs/b1/start':
+        jobs = [
+          {...jobs.first, 'status': 'in_progress'},
+        ];
+        return ok({'data': jobs.first});
+      case 'POST /supplier/jobs/b1/complete':
+        final total = ((jobs.first['quotations'] as List).first as Map<String, dynamic>)['total_sen'];
+        jobs = [
+          {...jobs.first, 'status': 'completed', 'final_amount_sen': total},
+        ];
+        return ok({'data': jobs.first});
       case 'POST /supplier/invitations/i1/accept':
         lastAcceptBody = body;
         final booking = (invitations.first['booking'] as Map<String, dynamic>);
@@ -134,7 +173,20 @@ void usePhoneScreen(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// Scrolls the current list back to the top, then pulls down to refresh.
+Future<void> pullToRefresh(WidgetTester tester) async {
+  final list = find.byType(Scrollable).first;
+  await tester.fling(list, const Offset(0, 3000), 5000);
+  await tester.pumpAndSettle();
+  await tester.fling(list, const Offset(0, 400), 1000);
+  await tester.pumpAndSettle();
+}
+
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    // Not built yet: further down a lazy list.
+    await tester.scrollUntilVisible(finder, 300, scrollable: find.byType(Scrollable).first);
+  }
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
@@ -307,10 +359,62 @@ void main() {
     expect(find.text('Siti Aminah'), findsOneWidget);
     expect(find.text('+60 12-345 6789'), findsOneWidget);
 
+    // Quotation: two items
+    await tapVisible(tester, find.text('Write quotation'));
+    expect(find.widgetWithText(TextFormField, 'Chemical wash'), findsOneWidget, reason: 'starts with the service');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Qty'), '2');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Price each (RM)'), '120');
+    await tapVisible(tester, find.text('Add item'));
+    await tester.enterText(find.widgetWithText(TextFormField, 'Description').last, 'Gas top-up');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Price each (RM)').last, '80.50');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Note for the customer (optional)'), 'Includes transport.');
+    await tester.pumpAndSettle();
+    expect(find.text('RM 320.50'), findsOneWidget);
+    await tapVisible(tester, find.text('Send quotation'));
+    await tapVisible(tester, find.widgetWithText(TextButton, 'Send'));
+    expect(fake.lastQuoteBody, {
+      'items': [
+        {'description': 'Chemical wash', 'quantity': 2, 'unit_price_sen': 12000},
+        {'description': 'Gas top-up', 'quantity': 1, 'unit_price_sen': 8050},
+      ],
+      'note': 'Includes transport.',
+    });
+    expect(find.text('Waiting for the customer'), findsOneWidget);
+    expect(find.text('Start job'), findsNothing, reason: 'not before the customer approves');
+
+    // The customer approves; pull to refresh
+    final job = fake.jobs.first;
+    final q = (job['quotations'] as List).first as Map<String, dynamic>;
+    fake.jobs = [
+      {
+        ...job,
+        'quotations': [
+          {...q, 'status': 'approved'},
+        ],
+      },
+    ];
+    await pullToRefresh(tester);
+    expect(find.text('Approved by the customer'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5)); // let the "Quotation sent" message clear
+    await tester.fling(find.byType(Scrollable).first, const Offset(0, -3000), 5000); // to the bottom
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'Start job'));
+    await tapVisible(tester, find.widgetWithText(TextButton, 'Start job'));
+    expect(find.text('Job in progress'), findsOneWidget);
+
+    await tapVisible(tester, find.text('Mark job as done'));
+    expect(find.textContaining('pay you RM 320.50 directly'), findsOneWidget);
+    await tapVisible(tester, find.text('Job is done'));
+    await tester.scrollUntilVisible(find.textContaining('Collect RM 320.50'), 300,
+        scrollable: find.byType(Scrollable).first);
+
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Upcoming jobs (1)'), findsOneWidget);
-    expect(find.text('No invitations right now. New bookings in your areas will appear here.'), findsOneWidget);
+    expect(find.textContaining('Your jobs'), findsOneWidget);
+    expect(find.textContaining('No open jobs'), findsOneWidget);
+    await tapVisible(tester, find.text('Past jobs'));
+    expect(find.textContaining('RM 320.50'), findsOneWidget);
   });
 
   group('dayProblem', () {

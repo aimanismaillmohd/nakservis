@@ -2,14 +2,13 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\BookingStatus;
 use App\Models\Booking;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * A booking as its customer, its supplier or an admin sees it.
- * Customer and supplier see each other's name and phone only once the booking is accepted.
+ * Customer and supplier see each other's name and phone only while a supplier is assigned (accepted, in progress, completed).
  *
  * @mixin Booking
  */
@@ -18,7 +17,7 @@ class BookingResource extends JsonResource
     public function toArray(Request $request): array
     {
         $role = $request->user()?->role?->value;
-        $accepted = $this->status === BookingStatus::Accepted;
+        $accepted = $this->status->hasSupplier();
         $supplier = $this->whenLoaded('supplier');
         $customer = $this->whenLoaded('customer');
 
@@ -60,8 +59,17 @@ class BookingResource extends JsonResource
                     'decline_reason' => $i->decline_reason,
                 ]),
             ),
+            'quotations' => QuotationResource::collection($this->whenLoaded('quotations')),
+            'review' => $this->whenLoaded('review', fn () => $this->review ? [
+                'rating' => $this->review->rating,
+                'comment' => $this->review->comment,
+                'created_at' => $this->review->created_at?->toIso8601String(),
+            ] : null),
+            'final_amount_sen' => $this->final_amount_sen,
             'created_at' => $this->created_at?->toIso8601String(),
             'accepted_at' => $this->accepted_at?->toIso8601String(),
+            'started_at' => $this->started_at?->toIso8601String(),
+            'completed_at' => $this->completed_at?->toIso8601String(),
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'cancelled_by' => $this->cancelled_by,
             'cancel_reason' => $this->cancel_reason,

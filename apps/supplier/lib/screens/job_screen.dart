@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:nakservis_core/nakservis_core.dart';
 
 import '../app.dart';
 import '../supplier_api.dart';
+import 'quotation_form_screen.dart';
 
-/// An accepted booking: where, when and who.
+/// An accepted booking: where, when and who, then quotation → start → done (ADR 0006).
 class JobScreen extends StatefulWidget {
   const JobScreen({super.key, required this.initial, this.justAccepted = false});
 
@@ -18,6 +21,73 @@ class JobScreen extends StatefulWidget {
 class _JobScreenState extends State<JobScreen> {
   late Booking _job = widget.initial;
   String? _error;
+  bool _busy = false;
+  Timer? _timer;
+
+  /// How often to check whether the customer answered, while the job is open.
+  static const _refreshEvery = Duration(seconds: 30);
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(_refreshEvery, (_) {
+      if (_job.status.isOpen) _refresh();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _writeQuotation() async {
+    final declined = _job.quotations.where((q) => q.status == QuotationStatus.declined).firstOrNull;
+    final updated = await Navigator.of(context).push<Booking>(
+      MaterialPageRoute(
+        builder: (_) => QuotationFormScreen(job: _job, startFrom: _job.pendingQuotation ?? declined),
+      ),
+    );
+    if (updated != null && mounted) {
+      setState(() => _job = updated);
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(const SnackBar(content: Text('Quotation sent to the customer')));
+    }
+  }
+
+  Future<void> _step({
+    required String title,
+    required String body,
+    required String confirm,
+    required Future<Booking> Function(SupplierApi api) action,
+  }) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(confirm)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final job = await action(AppServices.of(context).supplier);
+      if (mounted) setState(() => _job = job);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+      await _refresh();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _refresh() async {
     try {
@@ -107,14 +177,42 @@ class _JobScreenState extends State<JobScreen> {
                 ),
               ),
             ],
+            if (b.status == BookingStatus.accepted ||
+                b.status == BookingStatus.inProgress ||
+                b.status == BookingStatus.completed) ...[
+              const SizedBox(height: 12),
+              _QuotationCard(job: b, busy: _busy, onWrite: _writeQuotation),
+            ],
             if (_error != null) ...[const SizedBox(height: 12), ErrorNotice(_error!)],
-            if (!cancelled) ...[
-              const SizedBox(height: 14),
-              const Text(
-                'Quotations and job progress updates come in a later version of the app.',
-                style: TextStyle(color: NakColors.muted, fontSize: 12, height: 1.5),
+            if (b.status == BookingStatus.accepted && b.approvedQuotation != null) ...[
+              const SizedBox(height: 16),
+              PrimaryButton(
+                label: 'Start job',
+                loading: _busy,
+                onPressed: () => _step(
+                  title: 'Start the job now?',
+                  body: 'The customer will see that work has started. They can no longer cancel in the app.',
+                  confirm: 'Start job',
+                  action: (api) => api.startJob(b.id),
+                ),
               ),
             ],
+            if (b.status == BookingStatus.inProgress) ...[
+              const SizedBox(height: 16),
+              PrimaryButton(
+                label: 'Mark job as done',
+                loading: _busy,
+                onPressed: () => _step(
+                  title: 'Is the job done?',
+                  body:
+                      'The customer will be asked to pay you ${formatRinggit(b.approvedQuotation?.totalSen ?? 0)} '
+                      'directly and to rate your work.',
+                  confirm: 'Job is done',
+                  action: (api) => api.completeJob(b.id),
+                ),
+              ),
+            ],
+            if (b.status == BookingStatus.completed) ...[const SizedBox(height: 12), _DoneCard(job: b)],
           ],
         ),
       ),
@@ -140,6 +238,112 @@ class _Row extends StatelessWidget {
             child: Text(label, style: const TextStyle(color: NakColors.muted, fontSize: 13)),
           ),
           Expanded(child: Text(value, style: const TextStyle(fontSize: 14, height: 1.4))),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuotationCard extends StatelessWidget {
+  const _QuotationCard({required this.job, required this.busy, required this.onWrite});
+
+  final Booking job;
+  final bool busy;
+  final VoidCallback onWrite;
+
+  @override
+  Widget build(BuildContext context) {
+    final pending = job.pendingQuotation;
+    final approved = job.approvedQuotation;
+    final declined = job.quotations.where((q) => q.status == QuotationStatus.declined).firstOrNull;
+    final canWrite = job.status == BookingStatus.accepted && approved == null;
+
+    final (String status, Color color) = approved != null
+        ? ('Approved by the customer', NakColors.primaryDark)
+        : pending != null
+        ? ('Waiting for the customer', NakColors.amberText)
+        : ('Not sent yet', NakColors.muted);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Quotation', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text(
+              status,
+              style: TextStyle(color: color, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            if (approved ?? pending case final q?)
+              QuotationTable(q)
+            else
+              Text(
+                declined != null
+                    ? 'The customer declined your quotation of ${formatRinggit(declined.totalSen)}'
+                          '${declined.declineReason == null ? '.' : ': "${declined.declineReason}".'} '
+                          'You can send a new one, or call them to agree a price.'
+                    : 'Check the job, then send the customer your price. Work starts only after they approve it.',
+                style: const TextStyle(color: NakColors.body, height: 1.45),
+              ),
+            if (canWrite) ...[
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: busy ? null : onWrite,
+                icon: const Icon(Icons.request_quote_outlined),
+                label: Text(pending != null ? 'Send a revised quotation' : 'Write quotation'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DoneCard extends StatelessWidget {
+  const _DoneCard({required this.job});
+
+  final Booking job;
+
+  @override
+  Widget build(BuildContext context) {
+    final review = job.review;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: NakColors.primaryTint, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Job done',
+            style: TextStyle(color: NakColors.primaryDark, fontWeight: FontWeight.w800, fontSize: 16),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Collect ${formatRinggit(job.finalAmountSen ?? 0)} from the customer, in cash or by bank transfer.',
+            style: const TextStyle(color: NakColors.primaryDark, height: 1.45),
+          ),
+          if (review != null) ...[
+            const SizedBox(height: 12),
+            Semantics(
+              label: 'Customer rated ${review.rating} out of 5 stars',
+              child: ExcludeSemantics(
+                child: Row(
+                  children: [
+                    for (var i = 1; i <= 5; i++)
+                      Icon(
+                        i <= review.rating ? Icons.star_rounded : Icons.star_outline_rounded,
+                        color: const Color(0xFFE8A317),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (review.comment != null) Text('"${review.comment}"', style: const TextStyle(height: 1.45)),
+          ],
         ],
       ),
     );

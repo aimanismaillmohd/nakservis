@@ -31,7 +31,7 @@ class SupplierVerificationController extends Controller
     /** GET /api/v1/admin/suppliers/{supplier} */
     public function show(SupplierProfile $supplier): SupplierProfileResource
     {
-        return SupplierProfileResource::make($supplier->load('user', 'services', 'availabilities', 'areas'));
+        return SupplierProfileResource::make($supplier->load('user', 'services', 'availabilities', 'areas')->loadCount('reviews')->loadAvg('reviews', 'rating'));
     }
 
     /** POST /api/v1/admin/suppliers/{supplier}/approve */
