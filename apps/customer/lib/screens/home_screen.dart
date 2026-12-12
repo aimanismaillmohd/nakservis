@@ -36,7 +36,10 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _active = all
           .where((b) =>
               b.status.isOpen ||
-              (b.status == BookingStatus.completed && b.review == null))
+              (b.status == BookingStatus.completed && b.review == null) ||
+              // Recently unmatched, so the customer can try another date from Home.
+              (b.status == BookingStatus.noSupplier &&
+                  (b.createdAt?.isAfter(DateTime.now().subtract(const Duration(days: 3))) ?? false)))
           .toList());
     } on ApiException {
       // Not essential on the home screen.

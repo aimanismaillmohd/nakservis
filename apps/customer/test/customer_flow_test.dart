@@ -445,6 +445,47 @@ void main() {
     expect(find.byTooltip('Notifications'), findsOneWidget, reason: 'read now');
   });
 
+  testWidgets('no supplier: try another date with the address and note filled in', (tester) async {
+    final fake = FakeApi()
+      ..profileComplete = true
+      ..fullName = 'Aiman Ismail'
+      ..booking = {
+        'id': 'b1',
+        'reference': 'NKS-7K3F9Q',
+        'status': 'no_supplier',
+        'service': {...FakeApi.service('s2', 'Chemical wash'), 'category': FakeApi.aircond},
+        'area': FakeApi.petaling,
+        'address': 'No. 12, Jalan Melati 3',
+        'preferred_date': '2026-12-14',
+        'notes': 'Unit on the 3rd floor',
+        'visit_time': null,
+      }
+      ..notifications = [
+        {
+          'id': 'n1',
+          'kind': 'no_supplier',
+          'title': 'No supplier available',
+          'body': 'Sorry, no supplier could take NKS-7K3F9Q for Mon 14 Dec. Please try another date.',
+          'booking_id': 'b1',
+          'read_at': null,
+          'created_at': DateTime.now().toUtc().toIso8601String(),
+        },
+      ];
+    await pumpApp(tester, fake, savedToken: 'saved');
+
+    await tester.tap(find.byTooltip('Notifications, 1 unread'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('No supplier available'));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Try another date'));
+
+    expect(find.text('Aircond · Chemical wash'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'No. 12, Jalan Melati 3'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Unit on the 3rd floor'), findsOneWidget);
+    expect(find.text('Petaling, Selangor'), findsOneWidget, reason: 'open district kept');
+    expect(find.text('Choose a date'), findsWidgets, reason: 'the date is chosen again');
+  });
+
   testWidgets('returning customer lands on home and can search', (tester) async {
     final fake = FakeApi()
       ..profileComplete = true
