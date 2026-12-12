@@ -33,7 +33,8 @@
    test payment page until a payment gateway account is connected (step 9).
 8. ~~In-app notifications~~ Done: a bell with an inbox in both apps (`docs/decisions/0009-in-app-notifications.md`).
    **Push to phones** (alerts while the app is closed) still needs your Firebase project (step 9).
-9. **Going live: needs your own accounts** (Claude cannot sign up or pay for these):
+9. **Going live: needs your own accounts** (Claude cannot sign up or pay for these). Then follow `docs/DEPLOY.md`;
+   `php artisan nakservis:go-live-check` lists what is still missing:
    - **SMS provider** for login codes (today they only appear in `apps/api/storage/logs/laravel.log`).
    - **Hosting** for the API, PostgreSQL and the admin dashboard, with a domain and HTTPS.
    - **Firebase** project for push notifications (step 8).
