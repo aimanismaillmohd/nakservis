@@ -45,7 +45,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _reload() async {
     final next = AppServices.of(context).catalogue.categories();
-    setState(() => _categories = next);
+    setState(() {
+      _categories = next;
+    });
     await Future.wait([next.then((_) {}, onError: (_) {}), _loadBookings()]);
   }
 
@@ -57,6 +59,21 @@ class _HomeScreenState extends State<HomeScreen> {
   void _search(String query) {
     if (query.trim().isEmpty) return;
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ServicesScreen(initialQuery: query.trim())));
+  }
+
+  /// A notice about a booking opens that booking.
+  Future<void> _openNotification(BuildContext context, AppNotification n) async {
+    final id = n.bookingId;
+    if (id == null) return;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final booking = await AppServices.of(context).bookings.get(id);
+      await navigator.push(MaterialPageRoute<void>(builder: (_) => BookingDetailScreen(initial: booking)));
+      if (mounted) _loadBookings();
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   @override
@@ -87,6 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
+                  NotificationBell(api: AppServices.of(context).notifications, onOpen: _openNotification),
                   _AvatarButton(
                     name: user?.customerProfile?.fullName ?? user?.name,
                     onPressed: () => _open(const AccountScreen()),

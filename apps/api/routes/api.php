@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Api\V1\Auth;
 use App\Http\Controllers\Api\V1\Catalogue;
 use App\Http\Controllers\Api\V1\Customer;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PaymentCallbackController;
 use App\Http\Controllers\Api\V1\Supplier;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::middleware('role:customer,supplier,admin')->group(function () {
             Route::get('me', [Auth\SessionController::class, 'me'])->name('me');
             Route::post('auth/logout', [Auth\SessionController::class, 'logout'])->name('auth.logout');
+            Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+            Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread');
+            Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+            Route::post('notifications/{id}/read', [NotificationController::class, 'read'])->whereUuid('id')->name('notifications.read');
         });
 
         Route::middleware('role:customer')->prefix('customer')->name('customer.')->group(function () {

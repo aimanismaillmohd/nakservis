@@ -31,7 +31,8 @@
    made in the app (step 7).
 7. ~~In-app payment: FPX and Touch 'n Go only, no cash.~~ Done (`docs/decisions/0007-in-app-payment.md`). Works with a local
    test payment page until a payment gateway account is connected (step 9).
-8. Soon: **push notifications** so suppliers hear about invitations without opening the app (2-hour expiry makes this important).
+8. ~~In-app notifications~~ Done: a bell with an inbox in both apps (`docs/decisions/0009-in-app-notifications.md`).
+   **Push to phones** (alerts while the app is closed) still needs your Firebase project (step 9).
 9. **Going live: needs your own accounts** (Claude cannot sign up or pay for these):
    - **SMS provider** for login codes (today they only appear in `apps/api/storage/logs/laravel.log`).
    - **Hosting** for the API, PostgreSQL and the admin dashboard, with a domain and HTTPS.

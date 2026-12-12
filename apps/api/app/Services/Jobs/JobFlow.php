@@ -11,6 +11,7 @@ use App\Models\Quotation;
 use App\Models\Review;
 use App\Models\User;
 use App\Services\Booking\BookingConflict;
+use App\Services\Notices;
 use App\Services\Payments\PaymentService;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -62,6 +63,7 @@ class JobFlow
                 'note' => $note,
             ]);
             AuditLog::record($actor, 'quotation.sent', $booking, ['quotation_id' => $quotation->id, 'total_sen' => $total]);
+            Notices::quotation($booking, $quotation);
 
             return $quotation;
         });
@@ -83,6 +85,7 @@ class JobFlow
             }
             $booking->forceFill(['status' => BookingStatus::InProgress, 'started_at' => now()])->save();
             AuditLog::record($actor, 'booking.started', $booking, []);
+            Notices::started($booking);
 
             return $booking;
         });
@@ -105,6 +108,7 @@ class JobFlow
             ])->save();
             PaymentService::createPayout($booking, $amount);
             AuditLog::record($actor, 'booking.completed', $booking, ['final_amount_sen' => $amount]);
+            Notices::completed($booking);
 
             return $booking;
         });
@@ -126,6 +130,7 @@ class JobFlow
                 'comment' => $comment,
             ]);
             AuditLog::record($actor, 'review.created', $booking, ['rating' => $rating]);
+            Notices::reviewed($booking, $review);
 
             return $review;
         });

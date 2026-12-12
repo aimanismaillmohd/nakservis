@@ -13,6 +13,7 @@ use App\Models\Booking;
 use App\Models\BookingInvitation;
 use App\Models\SupplierProfile;
 use App\Models\User;
+use App\Services\Notices;
 use App\Services\Payments\PaymentService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +45,7 @@ class BookingMatcher
         if (! $supplier) {
             $booking->forceFill(['status' => BookingStatus::NoSupplier])->save();
             AuditLog::record(null, 'booking.no_supplier', $booking, ['invited' => $tried]);
+            Notices::noSupplier($booking);
 
             return null;
         }
@@ -54,11 +56,14 @@ class BookingMatcher
             $expiresAt = $dayStart->copy()->utc();
         }
 
-        return $booking->invitations()->create([
+        $invitation = $booking->invitations()->create([
             'supplier_profile_id' => $supplier->id,
             'status' => InvitationStatus::Pending,
             'expires_at' => $expiresAt,
         ]);
+        Notices::invitation($invitation);
+
+        return $invitation;
     }
 
     /** Suppliers who could take this booking, best first. */
@@ -138,6 +143,7 @@ class BookingMatcher
                 'accepted_at' => now(),
             ])->save();
             AuditLog::record($actor, 'booking.accepted', $booking, ['supplier_profile_id' => $supplier->id, 'visit_time' => $visitTime]);
+            Notices::accepted($booking->setRelation('supplier', $supplier));
 
             return $booking;
         });
@@ -193,6 +199,7 @@ class BookingMatcher
                 'cancel_reason' => $reason,
             ])->save();
             AuditLog::record($actor, 'booking.cancelled', $booking, array_filter(['from' => $from, 'by' => $by, 'reason' => $reason]));
+            Notices::cancelled($booking, $by);
 
             return $booking;
         });

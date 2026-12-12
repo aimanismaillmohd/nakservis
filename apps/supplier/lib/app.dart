@@ -7,15 +7,20 @@ import 'supplier_api.dart';
 
 /// Everything the screens need from outside.
 class AppServices {
-  AppServices({required this.session, required this.catalogue, required this.supplier})
+  AppServices({required this.session, required this.catalogue, required this.supplier, required this.notifications})
     : profile = SupplierProfileStore(supplier);
 
-  factory AppServices.live(ApiClient api, Session session) =>
-      AppServices(session: session, catalogue: CatalogueApi(api), supplier: SupplierApi(api));
+  factory AppServices.live(ApiClient api, Session session) => AppServices(
+    session: session,
+    catalogue: CatalogueApi(api),
+    supplier: SupplierApi(api),
+    notifications: NotificationsApi(api),
+  );
 
   final Session session;
   final CatalogueApi catalogue;
   final SupplierApi supplier;
+  final NotificationsApi notifications;
   final SupplierProfileStore profile;
 
   static AppServices of(BuildContext context) => context.getInheritedWidgetOfExactType<_AppServicesScope>()!.services;

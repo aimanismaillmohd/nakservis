@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\SupplierProfileResource;
 use App\Models\AuditLog;
 use App\Models\SupplierProfile;
+use App\Services\Notices;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -72,6 +73,7 @@ class SupplierVerificationController extends Controller
                 'to' => $to->value,
                 'reason' => $request->input('reason'),
             ]));
+            Notices::verification($supplier);
 
             return SupplierProfileResource::make($supplier->load('user', 'services'));
         });
