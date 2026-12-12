@@ -31,6 +31,7 @@ class ProfileController extends Controller
             'contact_name' => ['sometimes', 'required', 'string', 'max:120'],
             'service_area' => ['nullable', 'string', 'max:150'], // free-text notes; matching uses areas
             'bio' => ['nullable', 'string', 'max:1000'],
+            'team_size' => ['sometimes', 'required', 'integer', 'between:1,500'],
         ]);
 
         $identityChanges = array_filter(
@@ -61,7 +62,7 @@ class ProfileController extends Controller
             return response()->json(['message' => "A profile that is {$profile->verification_status->value} cannot be submitted."], 409);
         }
 
-        $missing = collect(['business_name', 'business_type', 'contact_name'])
+        $missing = collect(['business_name', 'business_type', 'contact_name', 'team_size'])
             ->filter(fn ($field) => blank($profile->{$field}))->values();
         if ($profile->business_type === 'company' && blank($profile->ssm_number)) {
             $missing->push('ssm_number');

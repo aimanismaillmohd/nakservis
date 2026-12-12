@@ -52,6 +52,7 @@ export default async function SuppliersPage({ searchParams }: PageProps<"/suppli
                 <th className="px-4 py-3 font-bold">Phone</th>
                 <th className="px-4 py-3 font-bold">Area</th>
                 <th className="px-4 py-3 font-bold">Services</th>
+                <th className="px-4 py-3 font-bold">Team</th>
                 <th className="px-4 py-3 font-bold">Submitted</th>
                 <th className="px-4 py-3 font-bold">Status</th>
               </tr>
@@ -68,6 +69,7 @@ export default async function SuppliersPage({ searchParams }: PageProps<"/suppli
                   <td className="whitespace-nowrap px-4 py-3">{s.phone ?? "—"}</td>
                   <td className="px-4 py-3">{s.service_area ?? "—"}</td>
                   <td className="px-4 py-3">{s.services?.length ?? 0}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{s.team_size ? `${s.team_size} worker${s.team_size === 1 ? "" : "s"}` : "—"}</td>
                   <td className="whitespace-nowrap px-4 py-3">{formatDate(s.submitted_at)}</td>
                   <td className="px-4 py-3"><Badge value={s.verification_status} /></td>
                 </tr>

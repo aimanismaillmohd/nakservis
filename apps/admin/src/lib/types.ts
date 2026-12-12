@@ -36,6 +36,8 @@ export type SupplierProfile = {
   contact_name: string | null;
   service_area: string | null;
   bio: string | null;
+  team_size: number | null;
+  payout_percent?: number;
   verification_status: VerificationStatus;
   submitted_at: string | null;
   verified_at: string | null;
