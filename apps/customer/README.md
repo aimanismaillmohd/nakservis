@@ -16,7 +16,8 @@ Flutter app for customers. Sprint 1 screens:
 | Booking details | Status (finding a supplier / confirmed / no supplier / cancelled), supplier name and phone once confirmed, cancel. Checks for a supplier every 20 seconds |
 | Quotation | Lines and total from the supplier; **Pay** in the app by FPX online banking or Touch 'n Go eWallet (paying approves it), or **Decline** (with reason). No cash |
 | Job done | Payment receipt (NAKservis! pays the supplier), then a 1–5 star rating with comment |
-| My bookings | All bookings; open ones (and finished ones not yet rated) also show on Home |
+| My bookings | All bookings; open ones, finished ones not yet rated, and recent "no supplier" ones also show on Home |
+| Book again | A booking with no supplier (**Try another date**) or a cancelled one (**Book again**) reopens the form with the same service, district, address and note; only the date is chosen again |
 | Notifications | Bell on Home with an inbox: supplier found, quotation received, work started, job done, cancellations, refunds. Tapping one opens the booking |
 | Account | Profile summary, edit profile, sign out |
 

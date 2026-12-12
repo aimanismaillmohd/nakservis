@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nakservis_core/nakservis_core.dart';
 
 import '../app.dart';
+import 'booking_form_screen.dart';
 import '../customer_api.dart';
 
 /// One booking: its status, the supplier once confirmed, quotations, payment, rating and cancel.
@@ -298,6 +299,16 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                 style: TextStyle(color: NakColors.muted, fontSize: 13, height: 1.45),
               ),
             ],
+            if ((b.status == BookingStatus.noSupplier || b.status == BookingStatus.cancelled) && b.service != null) ...[
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => BookingFormScreen(service: b.service!, copyFrom: b)),
+                ),
+                icon: const Icon(Icons.replay),
+                label: Text(b.status == BookingStatus.noSupplier ? 'Try another date' : 'Book again'),
+              ),
+            ],
             if (b.status.canCancel && !b.isPaid) ...[
               const SizedBox(height: 20),
               OutlinedButton(
@@ -359,7 +370,7 @@ class _StatusPanel extends StatelessWidget {
       BookingStatus.noSupplier => (
           Icons.event_busy_outlined,
           'No supplier available',
-          'Sorry, no verified supplier could take this booking. Try another date, or book again later.',
+          'Sorry, no verified supplier could take this booking. Try another date: your address and note are filled in for you.',
           NakColors.errorTint,
           const Color(0xFF912018),
         ),

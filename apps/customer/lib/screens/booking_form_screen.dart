@@ -6,10 +6,13 @@ import 'booking_detail_screen.dart';
 
 /// Book a service: area, address, preferred date and a note for the supplier.
 class BookingFormScreen extends StatefulWidget {
-  const BookingFormScreen({super.key, required this.service, this.categoryName});
+  const BookingFormScreen({super.key, required this.service, this.categoryName, this.copyFrom});
 
   final Service service;
   final String? categoryName;
+
+  /// "Book again": fills in the district, address and note of an earlier booking (not the date).
+  final Booking? copyFrom;
 
   /// Bookings open from tomorrow up to 14 days ahead (same rule as the API).
   static const minDaysAhead = 1;
@@ -28,6 +31,17 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   Map<String, String?> _fieldErrors = {};
   String? _error;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final from = widget.copyFrom;
+    if (from != null) {
+      _address.text = from.address ?? '';
+      _notes.text = from.notes ?? '';
+      if (from.area?.isOpen ?? false) _area = from.area;
+    }
+  }
 
   @override
   void dispose() {
