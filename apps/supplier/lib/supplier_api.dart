@@ -10,6 +10,20 @@ class SupplierApi {
   Future<SupplierProfile> profile() async =>
       SupplierProfile.fromJson(unwrapData(await _api.get('/supplier/profile')) as Map<String, dynamic>);
 
+  /// Where NAKservis! pays you. Only the last 4 digits come back.
+  Future<BankAccount> updateBankAccount({
+    required String bankName,
+    required String accountHolder,
+    required String accountNumber,
+  }) async {
+    final json = await _api.put('/supplier/bank-account', {
+      'bank_name': bankName.trim(),
+      'account_holder': accountHolder.trim(),
+      'account_number': accountNumber.replaceAll(RegExp(r'[\s-]'), ''),
+    });
+    return BankAccount.fromJson(unwrapData(json) as Map<String, dynamic>);
+  }
+
   Future<SupplierProfile> updateProfile({
     required String businessName,
     required String businessType,

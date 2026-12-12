@@ -45,6 +45,7 @@ export type SupplierProfile = {
   availability?: { day_of_week: number; start_time: string; end_time: string }[];
   areas?: Area[];
   rating?: { average: number | null; count: number };
+  bank_account?: { bank_name: string; account_holder: string; account_number_last4: string } | null;
 };
 
 export type Area = {
@@ -59,6 +60,40 @@ export type Area = {
 };
 
 export type BookingStatus = "matching" | "accepted" | "in_progress" | "completed" | "no_supplier" | "cancelled";
+
+export type PaymentMethod = "fpx" | "tng";
+export type PaymentStatus = "pending" | "paid" | "failed" | "refund_due" | "refunded";
+
+export type BookingPayment = {
+  id: string;
+  status: PaymentStatus;
+  method: PaymentMethod | null;
+  amount_sen: number;
+  paid_at: string | null;
+  failure_reason: string | null;
+  refund_reference: string | null;
+};
+
+export type Payment = BookingPayment & {
+  provider: string;
+  provider_ref: string | null;
+  refunded_at: string | null;
+  created_at: string;
+  booking: { id: string; reference: string; status: BookingStatus };
+};
+
+export type Payout = {
+  id: string;
+  status: "due" | "paid";
+  gross_sen: number;
+  commission_sen: number;
+  net_sen: number;
+  due_by: string;
+  paid_at: string | null;
+  reference: string | null;
+  booking: { id: string; reference: string; completed_at: string | null };
+  supplier: { id: string; business_name: string | null; bank_name: string | null; bank_account_holder: string | null; bank_account_number: string | null };
+};
 
 export type Quotation = {
   id: string;
@@ -97,6 +132,11 @@ export type Booking = {
   quotations?: Quotation[];
   review?: { rating: number; comment: string | null; created_at: string } | null;
   final_amount_sen: number | null;
+  payment?: BookingPayment | null;
+  payout?: {
+    id: string; status: "due" | "paid"; gross_sen: number; commission_sen: number; net_sen: number;
+    due_by: string | null; paid_at: string | null; reference: string | null;
+  } | null;
   created_at: string;
   accepted_at: string | null;
   started_at: string | null;

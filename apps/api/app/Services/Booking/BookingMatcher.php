@@ -4,6 +4,7 @@ namespace App\Services\Booking;
 
 use App\Enums\BookingStatus;
 use App\Enums\InvitationStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\QuotationStatus;
 use App\Enums\UserStatus;
 use App\Enums\VerificationStatus;
@@ -12,6 +13,7 @@ use App\Models\Booking;
 use App\Models\BookingInvitation;
 use App\Models\SupplierProfile;
 use App\Models\User;
+use App\Services\Payments\PaymentService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -169,6 +171,9 @@ class BookingMatcher
         return DB::transaction(function () use ($booking, $by, $reason, $actor) {
             $booking = Booking::whereKey($booking->id)->lockForUpdate()->first();
 
+            if ($by === 'customer' && $booking->payments()->where('status', PaymentStatus::Paid)->exists()) {
+                throw new BookingConflict("You have paid for this job, so it can't be cancelled in the app. Please contact NAKservis! support for a refund.");
+            }
             if (! $booking->status->canCancel($by)) {
                 throw new BookingConflict($by === 'customer' && $booking->status === BookingStatus::InProgress
                     ? 'The job has started, so it can no longer be cancelled in the app. Please contact NAKservis! support.'
@@ -180,6 +185,7 @@ class BookingMatcher
                 ->update(['status' => InvitationStatus::Withdrawn->value, 'updated_at' => now()]);
             $booking->quotations()->where('status', QuotationStatus::Pending)
                 ->update(['status' => QuotationStatus::Withdrawn->value, 'updated_at' => now()]);
+            PaymentService::markRefundDue($booking);
             $booking->forceFill([
                 'status' => BookingStatus::Cancelled,
                 'cancelled_at' => now(),

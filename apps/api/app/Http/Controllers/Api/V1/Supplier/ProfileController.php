@@ -72,6 +72,9 @@ class ProfileController extends Controller
         if (! $profile->areas()->exists()) {
             $missing->push('areas');
         }
+        if (blank($profile->bank_name) || blank($profile->bank_account_number)) {
+            $missing->push('bank_account');
+        }
         if ($missing->isNotEmpty()) {
             return response()->json([
                 'message' => 'Complete your profile before submitting it for verification.',

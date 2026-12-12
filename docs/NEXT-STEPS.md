@@ -28,15 +28,18 @@
 4. ~~Sprint 2: booking and supplier matching.~~ Done, pull request #4 (rules in `docs/decisions/0004-booking-and-matching.md`).
 5. ~~Areas for all of Malaysia.~~ Done: 161 districts, open or "coming soon", opened from the admin Areas page (`docs/decisions/0005-malaysia-districts.md`).
 6. ~~Sprint 3: quotations, job progress and reviews.~~ Done (`docs/decisions/0006-quotations-and-jobs.md`). Payment is
-   made directly to the supplier for now; in-app payment waits for your choice of provider and commission.
-7. Soon: **push notifications** so suppliers hear about invitations without opening the app (2-hour expiry makes this important).
-8. **Going live: needs your own accounts** (Claude cannot sign up or pay for these):
+   made in the app (step 7).
+7. ~~In-app payment: FPX and Touch 'n Go only, no cash.~~ Done (`docs/decisions/0007-in-app-payment.md`). Works with a local
+   test payment page until a payment gateway account is connected (step 9).
+8. Soon: **push notifications** so suppliers hear about invitations without opening the app (2-hour expiry makes this important).
+9. **Going live: needs your own accounts** (Claude cannot sign up or pay for these):
    - **SMS provider** for login codes (today they only appear in `apps/api/storage/logs/laravel.log`).
    - **Hosting** for the API, PostgreSQL and the admin dashboard, with a domain and HTTPS.
-   - **Firebase** project for push notifications (step 7).
+   - **Firebase** project for push notifications (step 8).
    - **Apple Developer and Google Play** accounts, plus Xcode and the Android SDK on a Mac, to build and publish the phone apps.
      Until then the apps run in a browser (see "Run it on your Mac").
-   - **Payment gateway** account, and the commission rate, for in-app payment.
+   - **Payment gateway** merchant account offering **both FPX and Touch 'n Go eWallet**, plus your **commission rate**
+     (today 0 %). Steps in ADR 0007.
    - The **PDPA review** of contact sharing and supplier documents.
 
 ## Decisions only you can make
@@ -44,7 +47,7 @@
 - Can one phone number be **both** customer and supplier? (Now: no.)
 - Supplier **documents** (MyKad, SSM certificate) need a PDPA review before collecting them.
 - **Contact sharing (PDPA):** after a supplier accepts, customer and supplier see each other's phone number, and the supplier sees the address. Confirm this in the PDPA review.
-- Payment provider and commission rate (needed for Sprint 3).
+- Payment gateway and commission rate (in-app payment is built; it runs on a test page until then).
 - Which districts to **open next** (admin Areas page; each shows how many approved suppliers cover it). The Sabah and Sarawak district lists should be checked against the current gazettes.
 - Bahasa Melayu text for the apps: who writes the translations? (The app is English for now; the language choice is saved.)
 - To try the apps on a real iPhone/Android simulator you need **Xcode** (App Store, ~15 GB) or **Android Studio**. The browser preview works without them.
@@ -95,4 +98,4 @@ In `apps/api/.env`, set `DB_USERNAME` to your Mac username (`aismail42`).
 
 ## How to continue with Claude
 Open a new Claude Code session **in the cloned `nakservis` folder** and say:
-> "Read docs/NEXT-STEPS.md and continue NAKservis from step 7."
+> "Read docs/NEXT-STEPS.md and continue NAKservis from step 8."

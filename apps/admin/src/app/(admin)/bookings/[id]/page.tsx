@@ -4,7 +4,7 @@ import { api, ApiError } from "@/lib/api";
 import { cancelBooking } from "@/app/actions";
 import type { Booking } from "@/lib/types";
 import { CancelBookingForm } from "@/components/forms";
-import { Badge, Card, Notice, PageHeader, formatDate, formatDay, formatRM, statusLabels } from "@/components/ui";
+import { Badge, Card, Notice, PageHeader, formatDate, formatDay, formatRM, paymentMethods, statusLabels } from "@/components/ui";
 
 // Live, per-admin data: always fetched fresh (loading.tsx shows while it loads).
 export const instant = false;
@@ -32,7 +32,8 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
     ["Accepted", formatDate(b.accepted_at)],
     ["Started", formatDate(b.started_at)],
     ["Completed", formatDate(b.completed_at)],
-    ["Amount (paid directly)", b.final_amount_sen === null ? null : formatRM(b.final_amount_sen)],
+    ["Payment", b.payment ? `${formatRM(b.payment.amount_sen)} · ${paymentMethods[b.payment.method ?? ""] ?? "—"} · ${statusLabels[b.payment.status] ?? b.payment.status}${b.payment.paid_at ? ` · ${formatDate(b.payment.paid_at)}` : ""}` : null],
+    ["Supplier payout", b.payout ? `${formatRM(b.payout.net_sen)} (commission ${formatRM(b.payout.commission_sen)}) · ${b.payout.status === "paid" ? `paid ${formatDate(b.payout.paid_at)}${b.payout.reference ? `, ref ${b.payout.reference}` : ""}` : `due by ${formatDay(b.payout.due_by)}`}` : null],
   ];
 
   return (
@@ -132,8 +133,8 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
           {b.status === "matching" || b.status === "accepted" || b.status === "in_progress" ? (
             <>
               <p className="text-sm text-[#5B6B78]">
-                {b.status === "in_progress"
-                  ? "Work has started, so only NAKservis can cancel. Use this for disputes; agree any payment with both sides first."
+                {b.payment?.status === "paid"
+                  ? "The customer has paid. Cancelling marks the payment for refund: make the refund in the payment provider's dashboard, then record it on Payouts & refunds."
                   : "Cancelling stops matching and tells the customer and any confirmed supplier."}
               </p>
               <CancelBookingForm action={cancelBooking.bind(null, b.id)} />

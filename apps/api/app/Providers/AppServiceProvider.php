@@ -4,17 +4,32 @@ namespace App\Providers;
 
 use App\Services\Otp\LogOtpSender;
 use App\Services\Otp\OtpSender;
+use App\Services\Payments\PaymentGateway;
+use App\Services\Payments\TestGateway;
 use App\Support\PhoneNumber;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // In-app payment provider (ADR 0007). The test page is never allowed in production.
+        $this->app->singleton(PaymentGateway::class, function ($app) {
+            $driver = config('payments.driver');
+            if ($driver === 'test') {
+                if ($app->isProduction()) {
+                    throw new RuntimeException('PAYMENT_DRIVER=test must not be used in production.');
+                }
+
+                return new TestGateway;
+            }
+            throw new RuntimeException("Unknown PAYMENT_DRIVER '{$driver}'. Add a PaymentGateway for your provider (ADR 0007).");
+        });
         $this->app->bind(OtpSender::class, function () {
             return match (config('services.otp.driver')) {
                 'log' => new LogOtpSender,

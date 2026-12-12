@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { api } from "@/lib/api";
-import type { Area, Booking, Category, Paginated, SupplierProfile, User } from "@/lib/types";
+import type { Area, Booking, Category, Paginated, Payment, Payout, SupplierProfile, User } from "@/lib/types";
 import { Card, PageHeader } from "@/components/ui";
 
 // Live, per-admin data: always fetched fresh (loading.tsx shows while it loads).
 export const instant = false;
 
 export default async function OverviewPage() {
-  const [pending, suppliers, customers, categories, matching, noSupplier, areas, inProgress, completed] = await Promise.all([
+  const [pending, suppliers, customers, categories, matching, noSupplier, areas, inProgress, completed, payoutsDue, refundsDue] = await Promise.all([
     api<Paginated<SupplierProfile>>("/admin/suppliers?status=pending"),
     api<Paginated<User>>("/admin/users?role=supplier"),
     api<Paginated<User>>("/admin/users?role=customer"),
@@ -17,6 +17,8 @@ export default async function OverviewPage() {
     api<{ data: Area[] }>("/admin/areas"),
     api<Paginated<Booking>>("/admin/bookings?status=in_progress"),
     api<Paginated<Booking>>("/admin/bookings?status=completed"),
+    api<Paginated<Payout>>("/admin/payouts?status=due"),
+    api<Paginated<Payment>>("/admin/payments?status=refund_due"),
   ]);
   const openDistricts = areas.data.filter((a) => a.is_open && a.is_active !== false).length;
   const activeCategories = categories.data.filter((c) => c.is_active).length;
@@ -27,6 +29,8 @@ export default async function OverviewPage() {
     { label: "Bookings with no supplier", value: noSupplier.meta.total, href: "/bookings?status=no_supplier" },
     { label: "Jobs in progress", value: inProgress.meta.total, href: "/bookings?status=in_progress" },
     { label: "Jobs completed", value: completed.meta.total, href: "/bookings?status=completed" },
+    { label: "Supplier payouts due", value: payoutsDue.meta.total, href: "/money" },
+    { label: "Refunds to make", value: refundsDue.meta.total, href: "/money" },
     { label: "Suppliers awaiting verification", value: pending.meta.total, href: "/suppliers?status=pending" },
     { label: "Suppliers", value: suppliers.meta.total, href: "/users?role=supplier" },
     { label: "Customers", value: customers.meta.total, href: "/users?role=customer" },

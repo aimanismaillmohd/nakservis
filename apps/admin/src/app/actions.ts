@@ -122,3 +122,17 @@ export async function setAreaOpen(id: string, open: boolean): Promise<ActionStat
 export async function setAreaActive(id: string, active: boolean): Promise<ActionState> {
   return run(() => api(`/admin/areas/${id}`, { method: "PATCH", body: { is_active: active } }), active ? "Area shown." : "Area hidden.");
 }
+
+export async function markPayoutPaid(id: string, _: ActionState, form: FormData): Promise<ActionState> {
+  return run(
+    () => api(`/admin/payouts/${id}/paid`, { method: "POST", body: { reference: text(form, "reference") } }),
+    "Payout marked as paid. The supplier sees it in their app.",
+  );
+}
+
+export async function markRefunded(id: string, _: ActionState, form: FormData): Promise<ActionState> {
+  return run(
+    () => api(`/admin/payments/${id}/refunded`, { method: "POST", body: { reference: text(form, "reference") } }),
+    "Refund recorded. The customer sees it in their app.",
+  );
+}

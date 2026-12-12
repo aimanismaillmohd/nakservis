@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\User;
 use App\Services\Booking\BookingMatcher;
+use App\Services\Payments\PaymentService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
@@ -49,3 +50,9 @@ Artisan::command('bookings:expire-invitations', function (BookingMatcher $matche
 
 // Run `php artisan schedule:work` in development. Expiry also happens whenever bookings are read.
 Schedule::command('bookings:expire-invitations')->everyMinute()->withoutOverlapping();
+
+Artisan::command('payments:expire-stale', function (PaymentService $payments) {
+    $this->info($payments->expireStale().' unfinished payment(s) given up.');
+})->purpose('Give up checkouts left unfinished (ADR 0007).');
+
+Schedule::command('payments:expire-stale')->everyFiveMinutes()->withoutOverlapping();

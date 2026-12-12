@@ -15,6 +15,7 @@ class FakeApi {
   Map<String, dynamic>? booking;
   Map<String, dynamic>? lastBookingBody;
   Map<String, dynamic>? lastReviewBody;
+  Map<String, dynamic>? lastPayBody;
 
   static const muar = {'id': 'a0', 'state': 'Johor', 'name': 'Muar', 'slug': 'johor-muar', 'is_open': false};
   static const kl = {'id': 'a1', 'state': 'Kuala Lumpur', 'name': 'Kuala Lumpur', 'slug': 'kuala-lumpur', 'is_open': true};
@@ -103,15 +104,16 @@ class FakeApi {
         return ok({'data': booking}, 201);
       case 'GET /api/v1/customer/bookings/b1':
         return ok({'data': booking});
-      case 'POST /api/v1/customer/bookings/b1/quotations/q1/approve':
-        final q = (booking!['quotations'] as List).first as Map<String, dynamic>;
+      case 'POST /api/v1/customer/bookings/b1/quotations/q1/pay':
+        lastPayBody = body;
+        const url = 'https://pay.example.test/checkout/p1';
         booking = {
           ...booking!,
-          'quotations': [
-            {...q, 'status': 'approved'},
-          ],
+          'payment': {'id': 'p1', 'status': 'pending', 'method': body['method'], 'amount_sen': 32050, 'checkout_url': url},
         };
-        return ok({'data': booking});
+        return ok({
+          'data': {'payment_id': 'p1', 'status': 'pending', 'amount_sen': 32050, 'method': body['method'], 'checkout_url': url},
+        }, 201);
       case 'POST /api/v1/customer/bookings/b1/review':
         lastReviewBody = body;
         booking = {...booking!, 'review': body};
@@ -297,7 +299,12 @@ void main() {
     expect(find.text('Cancel booking'), findsNothing);
   });
 
-  testWidgets('customer approves a quotation, then pays and rates the supplier', (tester) async {
+  testWidgets('customer pays for a quotation in the app, then rates the supplier', (tester) async {
+    final opened = <Uri>[];
+    openExternalUrl = (url) async {
+      opened.add(url);
+      return true;
+    };
     final fake = FakeApi()
       ..profileComplete = true
       ..fullName = 'Aiman Ismail'
@@ -333,18 +340,39 @@ void main() {
     expect(find.text('RM 320.50'), findsOneWidget);
     expect(find.text('Note: Includes transport.'), findsOneWidget);
 
-    await tapVisible(tester, find.widgetWithText(FilledButton, 'Approve'));
-    expect(find.text('Approve RM 320.50?'), findsOneWidget);
-    await tapVisible(tester, find.widgetWithText(TextButton, 'Approve'));
-    expect(fake.requests, contains('POST /api/v1/customer/bookings/b1/quotations/q1/approve'));
-    expect(find.text('Approved'), findsOneWidget);
-    expect(find.text('Needs your answer'), findsNothing);
+    // Pay: choose Touch 'n Go; the checkout page opens outside the app
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'Pay RM 320.50'));
+    expect(find.text('FPX online banking'), findsOneWidget);
+    expect(find.text('Cash'), findsNothing);
+    await tapVisible(tester, find.text("Touch 'n Go eWallet"));
+    expect(fake.lastPayBody, {'method': 'tng'});
+    expect(opened.single.toString(), 'https://pay.example.test/checkout/p1');
+    expect(find.text('Payment in progress'), findsOneWidget);
+    expect(find.text('Open payment page again'), findsOneWidget);
+
+    // The eWallet confirms; the screen checks again within 5 seconds
+    final q = (fake.booking!['quotations'] as List).first as Map<String, dynamic>;
+    fake.booking = {
+      ...fake.booking!,
+      'quotations': [
+        {...q, 'status': 'approved'},
+      ],
+      'payment': {'id': 'p1', 'status': 'paid', 'method': 'tng', 'amount_sen': 32050, 'paid_at': '2026-12-10T03:00:00Z'},
+    };
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Paid'), findsOneWidget);
+    expect(find.text('Paid RM 320.50'), findsOneWidget);
+    expect(find.textContaining("by Touch 'n Go eWallet"), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('can no longer be cancelled in the app'), 300,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Cancel booking'), findsNothing);
 
     // The supplier finishes; pull to refresh
     fake.booking = {...fake.booking!, 'status': 'completed', 'final_amount_sen': 32050};
     await pullToRefresh(tester);
     expect(find.text('Job done'), findsOneWidget);
-    await tester.scrollUntilVisible(find.textContaining('Pay Ahmad Cool Services directly'), 300,
+    await tester.scrollUntilVisible(find.textContaining('no cash is needed'), 300,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('RM 320.50'), findsWidgets);
     await tester.scrollUntilVisible(find.text('Choose a rating'), 300, scrollable: find.byType(Scrollable).first);

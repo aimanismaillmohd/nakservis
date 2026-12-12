@@ -19,12 +19,15 @@ class SupplierProfile extends Model
         'user_id', 'business_name', 'business_type', 'ssm_number', 'contact_name', 'service_area', 'bio',
     ];
 
+    protected $hidden = ['bank_account_number'];
+
     protected function casts(): array
     {
         return [
             'verification_status' => VerificationStatus::class,
             'submitted_at' => 'datetime',
             'verified_at' => 'datetime',
+            'bank_account_number' => 'encrypted',
         ];
     }
 

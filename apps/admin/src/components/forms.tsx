@@ -166,3 +166,15 @@ export function AddAreaForm({ action, states }: { action: Action; states: string
     </form>
   );
 }
+
+/** One-line form: the bank or provider reference, then confirm. */
+export function ReferenceForm({ action, label, placeholder }: { action: Action; label: string; placeholder: string }) {
+  const [state, formAction, pending] = useActionState(action, initial);
+  return (
+    <form action={formAction} className="flex flex-wrap items-start gap-2">
+      <input name="reference" aria-label={`Reference for ${label.toLowerCase()}`} required maxLength={120} placeholder={placeholder} className={`${input} h-9 w-44`} />
+      <button disabled={pending} className={`${btn.primary} h-9 px-3`}>{pending ? "…" : label}</button>
+      {state.error && <span className="w-full text-xs text-[#912018]">{state.error}</span>}
+    </form>
+  );
+}

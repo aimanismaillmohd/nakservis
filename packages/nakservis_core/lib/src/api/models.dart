@@ -214,6 +214,7 @@ class SupplierProfile {
     this.rejectionReason,
     this.ratingAverage,
     this.ratingCount = 0,
+    this.bankAccount,
     this.services,
     this.availability,
     this.areas,
@@ -237,6 +238,9 @@ class SupplierProfile {
         areas: (json['areas'] as List?)?.map((e) => Area.fromJson(e as Map<String, dynamic>)).toList(),
         ratingAverage: ((json['rating'] as Map<String, dynamic>?)?['average'] as num?)?.toDouble(),
         ratingCount: ((json['rating'] as Map<String, dynamic>?)?['count'] as int?) ?? 0,
+        bankAccount: json['bank_account'] is Map<String, dynamic>
+            ? BankAccount.fromJson(json['bank_account'] as Map<String, dynamic>)
+            : null,
       );
 
   final String id;
@@ -244,6 +248,9 @@ class SupplierProfile {
   /// Average customer rating (1–5), null before the first review.
   final double? ratingAverage;
   final int ratingCount;
+
+  /// Where NAKservis! pays this supplier. Required to submit for verification.
+  final BankAccount? bankAccount;
   final VerificationStatus verificationStatus;
   final String? businessName;
 
@@ -401,6 +408,121 @@ class Quotation {
   final String? declineReason;
 }
 
+/// How customers pay in the app (ADR 0007). No cash.
+enum PaymentMethod {
+  fpx('FPX online banking', 'Pay from your bank account'),
+  tng("Touch 'n Go eWallet", 'Pay with your eWallet');
+
+  const PaymentMethod(this.label, this.hint);
+
+  final String label;
+  final String hint;
+
+  static PaymentMethod? parse(String? value) => PaymentMethod.values.where((m) => m.name == value).firstOrNull;
+}
+
+enum PaymentStatus {
+  pending,
+  paid,
+  failed,
+
+  /// Money received but the job will not go ahead; NAKservis! will refund it.
+  refundDue,
+  refunded;
+
+  static PaymentStatus parse(String? value) => switch (value) {
+        'paid' => paid,
+        'failed' => failed,
+        'refund_due' => refundDue,
+        'refunded' => refunded,
+        _ => pending,
+      };
+}
+
+/// The customer's payment that counts for a booking (or the latest attempt).
+class BookingPayment {
+  const BookingPayment({
+    required this.id,
+    required this.status,
+    required this.amountSen,
+    this.method,
+    this.paidAt,
+    this.failureReason,
+    this.checkoutUrl,
+  });
+
+  factory BookingPayment.fromJson(Map<String, dynamic> json) => BookingPayment(
+        id: json['id'] as String,
+        status: PaymentStatus.parse(json['status'] as String?),
+        amountSen: json['amount_sen'] as int,
+        method: PaymentMethod.parse(json['method'] as String?),
+        paidAt: DateTime.tryParse(json['paid_at'] as String? ?? '')?.toLocal(),
+        failureReason: json['failure_reason'] as String?,
+        checkoutUrl: json['checkout_url'] as String?,
+      );
+
+  final String id;
+  final PaymentStatus status;
+  final int amountSen;
+  final PaymentMethod? method;
+  final DateTime? paidAt;
+  final String? failureReason;
+
+  /// Only while pending, for the customer to reopen the checkout.
+  final String? checkoutUrl;
+}
+
+/// What NAKservis! pays the supplier for a completed job. Shown to the supplier only.
+class BookingPayout {
+  const BookingPayout({
+    required this.status,
+    required this.grossSen,
+    required this.commissionSen,
+    required this.netSen,
+    this.dueBy,
+    this.paidAt,
+    this.reference,
+  });
+
+  factory BookingPayout.fromJson(Map<String, dynamic> json) => BookingPayout(
+        status: json['status'] as String,
+        grossSen: json['gross_sen'] as int,
+        commissionSen: json['commission_sen'] as int,
+        netSen: json['net_sen'] as int,
+        dueBy: json['due_by'] as String?,
+        paidAt: DateTime.tryParse(json['paid_at'] as String? ?? '')?.toLocal(),
+        reference: json['reference'] as String?,
+      );
+
+  /// `due` or `paid`.
+  final String status;
+  final int grossSen;
+  final int commissionSen;
+  final int netSen;
+
+  /// `YYYY-MM-DD`.
+  final String? dueBy;
+  final DateTime? paidAt;
+  final String? reference;
+
+  bool get isPaid => status == 'paid';
+}
+
+/// Where a supplier is paid. Only the last 4 digits come back from the API.
+class BankAccount {
+  const BankAccount({required this.bankName, required this.accountHolder, required this.last4});
+
+  factory BankAccount.fromJson(Map<String, dynamic> json) => BankAccount(
+        bankName: json['bank_name'] as String,
+        accountHolder: (json['account_holder'] as String?) ?? '',
+        last4: (json['account_number_last4'] as String?) ?? '',
+      );
+
+  final String bankName;
+  final String accountHolder;
+  final String last4;
+}
+
 /// The customer's rating of a completed job.
 class BookingReview {
   const BookingReview({required this.rating, this.comment});
@@ -437,6 +559,8 @@ class Booking {
     this.quotations = const [],
     this.review,
     this.finalAmountSen,
+    this.payment,
+    this.payout,
   });
 
   factory Booking.fromJson(Map<String, dynamic> json) {
@@ -469,6 +593,10 @@ class Booking {
       ],
       review: r == null ? null : BookingReview(rating: r['rating'] as int, comment: r['comment'] as String?),
       finalAmountSen: json['final_amount_sen'] as int?,
+      payment: json['payment'] is Map<String, dynamic>
+          ? BookingPayment.fromJson(json['payment'] as Map<String, dynamic>)
+          : null,
+      payout: json['payout'] is Map<String, dynamic> ? BookingPayout.fromJson(json['payout'] as Map<String, dynamic>) : null,
     );
   }
 
@@ -501,8 +629,17 @@ class Booking {
   final List<Quotation> quotations;
   final BookingReview? review;
 
-  /// The approved total, fixed when the job is completed.
+  /// The amount paid in the app, fixed when the job is completed.
   final int? finalAmountSen;
+
+  /// The payment that counts (paid or being refunded), else the latest attempt.
+  final BookingPayment? payment;
+
+  /// Suppliers only, once the job is done.
+  final BookingPayout? payout;
+
+  bool get isPaid => payment?.status == PaymentStatus.paid;
+  bool get isPaying => payment?.status == PaymentStatus.pending;
 
   Quotation? get pendingQuotation => quotations.where((q) => q.status == QuotationStatus.pending).firstOrNull;
   Quotation? get approvedQuotation => quotations.where((q) => q.status == QuotationStatus.approved).firstOrNull;

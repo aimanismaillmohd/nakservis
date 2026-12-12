@@ -7,6 +7,7 @@ import '../app.dart';
 import '../supplier_api.dart';
 import 'areas_screen.dart';
 import 'past_jobs_screen.dart';
+import 'bank_account_screen.dart';
 import 'availability_screen.dart';
 import 'invitation_screen.dart';
 import 'job_screen.dart';
@@ -180,7 +181,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           final slotCount = profile.availability?.length ?? 0;
           final areaCount = profile.areas?.length ?? 0;
           final openAreaCount = profile.areas?.where((a) => a.isOpen).length ?? 0;
-          final ready = detailsDone && serviceCount > 0 && areaCount > 0;
+          final bankDone = profile.bankAccount != null;
+          final ready = detailsDone && serviceCount > 0 && areaCount > 0 && bankDone;
           final approved = status == VerificationStatus.approved;
 
           return RefreshIndicator(
@@ -207,6 +209,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ),
                   ),
+                ],
+                if (approved && !bankDone) ...[
+                  const SizedBox(height: 12),
+                  const ErrorNotice('Add your bank account below so NAKservis! can pay you for completed jobs.'),
                 ],
                 if (approved && areaCount == 0) ...[
                   const SizedBox(height: 12),
@@ -280,6 +286,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   onTap: () => _open(const AreasScreen()),
                 ),
                 _ChecklistTile(
+                  icon: Icons.account_balance_outlined,
+                  title: 'Bank account for payouts',
+                  subtitle: bankDone
+                      ? '${profile.bankAccount!.bankName} ····${profile.bankAccount!.last4}'
+                      : 'Customers pay in the app; we transfer your earnings here',
+                  done: bankDone,
+                  onTap: () => _open(const BankAccountScreen()),
+                ),
+                _ChecklistTile(
                   icon: Icons.schedule_outlined,
                   title: 'Weekly working hours',
                   subtitle: slotCount == 0
@@ -322,6 +337,7 @@ const _fieldLabels = {
   'contact_name': 'contact person',
   'services': 'services offered',
   'areas': 'areas covered',
+  'bank_account': 'bank account for payouts',
 };
 
 class _SectionTitle extends StatelessWidget {

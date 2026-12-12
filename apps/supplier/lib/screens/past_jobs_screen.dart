@@ -50,7 +50,10 @@ class _PastJobsScreenState extends State<PastJobsScreen> {
                   subtitle: Text(
                     [
                       formatDay(b.preferredDate),
-                      if (b.finalAmountSen != null) formatRinggit(b.finalAmountSen!),
+                      if (b.payout != null)
+                        '${formatRinggit(b.payout!.netSen)} ${b.payout!.isPaid ? 'paid to you' : 'to be paid'}'
+                      else if (b.finalAmountSen != null)
+                        formatRinggit(b.finalAmountSen!),
                       b.reference,
                     ].join(' · '),
                   ),
