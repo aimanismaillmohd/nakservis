@@ -31,6 +31,11 @@ class AppServiceProvider extends ServiceProvider
             throw new RuntimeException("Unknown PAYMENT_DRIVER '{$driver}'. Add a PaymentGateway for your provider (ADR 0007).");
         });
         $this->app->bind(OtpSender::class, function () {
+            // Codes only in the log would lock everyone out of a live app: an SMS provider is required there.
+            if (config('services.otp.driver') === 'log' && $this->app->environment('production')) {
+                throw new RuntimeException('OTP_DRIVER=log must not be used in production. Add an SMS provider.');
+            }
+
             return match (config('services.otp.driver')) {
                 'log' => new LogOtpSender,
                 default => throw new InvalidArgumentException('Unknown OTP driver: '.config('services.otp.driver')),
