@@ -39,7 +39,7 @@ class _ServicesOfferedScreenState extends State<ServicesOfferedScreen> {
 
     final groups = <String, (ServiceCategory, List<Service>)>{};
     for (final s in all) {
-      final category = s.category ?? ServiceCategory(id: s.categoryId, name: 'Other', slug: 'other');
+      final category = s.category ?? ServiceCategory(id: s.categoryId, name: tr('Other'), slug: 'other');
       groups.putIfAbsent(category.id, () => (category, <Service>[])).$2.add(s);
     }
     return groups.values.toList();
@@ -54,7 +54,7 @@ class _ServicesOfferedScreenState extends State<ServicesOfferedScreen> {
       _error = null;
       if (on) {
         if (_selected.length >= ServicesOfferedScreen.maxServices) {
-          _error = 'You can offer up to ${ServicesOfferedScreen.maxServices} services.';
+          _error = tr('You can offer up to {0} services.', [ServicesOfferedScreen.maxServices]);
           return;
         }
         _selected.add(id);
@@ -77,7 +77,7 @@ class _ServicesOfferedScreenState extends State<ServicesOfferedScreen> {
       await services.profile.load();
       messenger
         ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text('Services saved')));
+        ..showSnackBar(SnackBar(content: Text(tr('Services saved'))));
       navigator.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -90,13 +90,13 @@ class _ServicesOfferedScreenState extends State<ServicesOfferedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Services you offer')),
+      appBar: AppBar(title: Text(tr('Services you offer'))),
       body: FutureBuilder<List<(ServiceCategory, List<Service>)>>(
         future: _future,
         builder: (context, snap) {
           if (snap.hasError) {
             final e = snap.error;
-            return LoadError(message: e is ApiException ? e.message : 'Could not load services.', onRetry: _reload);
+            return LoadError(message: e is ApiException ? e.message : tr('Could not load services.'), onRetry: _reload);
           }
           if (snap.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
@@ -105,8 +105,8 @@ class _ServicesOfferedScreenState extends State<ServicesOfferedScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
-              const Text(
-                'Customers are matched with partners who offer the service they book.',
+              Text(
+                tr('Customers are matched with partners who offer the service they book.'),
                 style: TextStyle(color: NakColors.muted, fontSize: 14, height: 1.45),
               ),
               const SizedBox(height: 12),
@@ -129,8 +129,8 @@ class _ServicesOfferedScreenState extends State<ServicesOfferedScreen> {
               if (_error != null) ...[ErrorNotice(_error!), const SizedBox(height: 10)],
               PrimaryButton(
                 label: _selected.isEmpty
-                    ? 'Choose at least one'
-                    : 'Save ${_selected.length} service${_selected.length == 1 ? '' : 's'}',
+                    ? tr('Choose at least one')
+                    : tr('Save {0} service{1}', [_selected.length, _selected.length == 1 ? '' : 's']),
                 loading: _saving,
                 onPressed: (_changed && _selected.isNotEmpty) ? _save : null,
               ),
@@ -166,7 +166,9 @@ class _CategoryGroup extends StatelessWidget {
           initiallyExpanded: count > 0,
           shape: const Border(),
           title: Text(category.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(count == 0 ? '${services.length} services' : '$count of ${services.length} selected'),
+          subtitle: Text(
+            count == 0 ? '${services.length} services' : tr('{0} of {1} selected', [count, services.length]),
+          ),
           children: [
             for (final s in services)
               CheckboxListTile(

@@ -47,7 +47,7 @@ class AvailabilityController extends Controller
             $sorted = $daySlots->sortBy('start_time')->values();
             for ($i = 1; $i < $sorted->count(); $i++) {
                 if ($sorted[$i]['start_time'] < $sorted[$i - 1]['end_time']) {
-                    throw ValidationException::withMessages(['slots' => "Time slots overlap on day {$day}."]);
+                    throw ValidationException::withMessages(['slots' => __('Time slots overlap on day :day.', ['day' => $day])]);
                 }
             }
         }

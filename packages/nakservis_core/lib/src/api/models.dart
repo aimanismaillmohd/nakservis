@@ -211,6 +211,7 @@ class SupplierProfile {
     this.bio,
     this.teamSize,
     this.payoutPercent,
+    this.preferredLanguage = 'ms',
     this.submittedAt,
     this.verifiedAt,
     this.rejectionReason,
@@ -233,6 +234,7 @@ class SupplierProfile {
         bio: json['bio'] as String?,
         teamSize: json['team_size'] as int?,
         payoutPercent: json['payout_percent'] as num?,
+        preferredLanguage: (json['preferred_language'] as String?) ?? 'ms',
         submittedAt: DateTime.tryParse(json['submitted_at'] as String? ?? ''),
         verifiedAt: DateTime.tryParse(json['verified_at'] as String? ?? ''),
         rejectionReason: json['rejection_reason'] as String?,
@@ -270,6 +272,9 @@ class SupplierProfile {
 
   /// The supplier's share of each payment, e.g. 75 (suppliers and admins only).
   final num? payoutPercent;
+
+  /// App and notification language: `ms` or `en`.
+  final String preferredLanguage;
   final DateTime? submittedAt;
   final DateTime? verifiedAt;
   final String? rejectionReason;

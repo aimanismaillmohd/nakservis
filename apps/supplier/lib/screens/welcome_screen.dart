@@ -20,6 +20,7 @@ class WelcomeScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 32),
+                  const Align(alignment: Alignment.centerRight, child: LanguageSwitch()),
                   const Align(alignment: Alignment.centerLeft, child: NakLogo(size: 34)),
                   Text(
                     'PARTNER',
@@ -31,37 +32,37 @@ class WelcomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Get jobs from customers near you.',
+                    tr('Get jobs from customers near you.'),
                     style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800, height: 1.2),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'For aircond, plumbing, electrical, cleaning, renovation and pest control businesses.',
+                    tr('For aircond, plumbing, electrical, cleaning, renovation and pest control businesses.'),
                     style: text.bodyLarge?.copyWith(color: NakColors.muted, height: 1.45),
                   ),
                   const SizedBox(height: 32),
-                  const _Step(n: 1, title: 'Sign up with your phone', body: 'A 6-digit SMS code, no password.'),
-                  const _Step(
+                  _Step(n: 1, title: tr('Sign up with your phone'), body: tr('A 6-digit SMS code, no password.')),
+                  _Step(
                     n: 2,
-                    title: 'Set up your business',
-                    body: 'Your details, the services you offer and your working hours.',
+                    title: tr('Set up your business'),
+                    body: tr('Your details, the services you offer and your working hours.'),
                   ),
-                  const _Step(
+                  _Step(
                     n: 3,
-                    title: 'Get verified',
-                    body: 'Our team checks your profile before you can take jobs.',
+                    title: tr('Get verified'),
+                    body: tr('Our team checks your profile before you can take jobs.'),
                   ),
                   const SizedBox(height: 24),
                   if (reason != null) ...[ErrorNotice(reason), const SizedBox(height: 16)],
                   PrimaryButton(
-                    label: 'Get started',
+                    label: tr('Get started'),
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => const PhoneLoginScreen(
-                          title: 'Partner sign in',
-                          intro:
-                              "We'll send a 6-digit code by SMS. New partner? Your account is created when you verify. "
-                              'Use a different number from your customer account.',
+                        builder: (_) => PhoneLoginScreen(
+                          title: tr('Partner sign in'),
+                          intro: tr(
+                            "We'll send a 6-digit code by SMS. New partner? Your account is created when you verify. Use a different number from your customer account.",
+                          ),
                         ),
                       ),
                     ),

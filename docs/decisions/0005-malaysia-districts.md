@@ -18,7 +18,7 @@ that are not open, and admins opening areas from the Areas page.
 | Customers | Unopened districts appear in the picker with "Coming soon" and cannot be chosen; the API refuses them too (422 on `area_id`). States with an open district are listed first | Owner (message), assumption (ordering) |
 | Suppliers | May choose districts that are not open yet; they get no invitations there until it opens. The app warns a verified supplier whose districts are all closed | Assumption (shows admins where suppliers are ready) |
 | Admin | Areas page groups districts by state, with **Open / Close**, approved suppliers per district, and an overview count. Opening and closing are audited (`area.opened`, `area.closed`). Closing stops new bookings only; bookings already made carry on | Owner (open from Areas page), assumption (rest) |
-| Wording | The apps are in English for now, so the message reads "Coming soon"; it becomes "Akan datang" when the Bahasa Melayu text is added | Assumption |
+| Wording | "Akan datang" in Bahasa Melayu, "Coming soon" in English (ADR 0010) | Assumption |
 
 ## Upgrade
 `php artisan migrate` converts a database that already has the Sprint 2 areas. It does three things:

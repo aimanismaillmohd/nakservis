@@ -28,13 +28,13 @@ class OtpController extends Controller
         try {
             $this->otp->issue($phone, $request->ip());
         } catch (OtpCooldownException $e) {
-            return response()->json(['message' => $e->getMessage(), 'retry_after' => $e->retryAfterSeconds], 429)
+            return response()->json(['message' => __('Please wait :seconds seconds before requesting another code.', ['seconds' => $e->retryAfterSeconds]), 'retry_after' => $e->retryAfterSeconds], 429)
                 ->header('Retry-After', (string) $e->retryAfterSeconds);
         }
 
         // Same answer whether or not the number is registered, so numbers cannot be enumerated.
         return response()->json([
-            'message' => 'Verification code sent.',
+            'message' => __('Verification code sent.'),
             'expires_in' => config('services.otp.ttl_minutes') * 60,
             'resend_in' => config('services.otp.resend_cooldown_seconds'),
         ], 202);
@@ -51,7 +51,7 @@ class OtpController extends Controller
         ]);
 
         if (! $this->otp->verify($phone, $data['code'])) {
-            throw ValidationException::withMessages(['code' => 'The code is invalid or has expired.']);
+            throw ValidationException::withMessages(['code' => __('The code is invalid or has expired.')]);
         }
 
         $role = UserRole::from($data['role']);
@@ -59,12 +59,14 @@ class OtpController extends Controller
 
         if ($user && $user->role !== $role) {
             return response()->json([
-                'message' => "This phone number is already registered as a {$user->role->value} account.",
+                'message' => __($user->role->value === 'customer'
+                    ? 'This phone number is already registered as a customer account.'
+                    : 'This phone number is already registered as a supplier account.'),
             ], 409);
         }
 
         if ($user && $user->status === UserStatus::Suspended) {
-            return response()->json(['message' => 'This account is suspended. Please contact support.'], 403);
+            return response()->json(['message' => __('This account is suspended. Please contact support.')], 403);
         }
 
         $isNew = ! $user;
@@ -101,7 +103,7 @@ class OtpController extends Controller
         $phone = PhoneNumber::normalize($request->input('phone'));
 
         if (! $phone) {
-            throw ValidationException::withMessages(['phone' => 'Enter a valid Malaysian mobile number.']);
+            throw ValidationException::withMessages(['phone' => __('Enter a valid Malaysian mobile number.')]);
         }
 
         return $phone;

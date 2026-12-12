@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nakservis_core/nakservis_core.dart';
 
 import 'customer_api.dart';
+import 'i18n_ms.dart';
 import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/welcome_screen.dart';
@@ -43,11 +44,39 @@ class _AppServicesScope extends InheritedWidget {
   bool updateShouldNotify(_AppServicesScope old) => services != old.services;
 }
 
-class CustomerApp extends StatelessWidget {
+class CustomerApp extends StatefulWidget {
   const CustomerApp({super.key, required this.services, this.googleFonts = true});
 
   final AppServices services;
   final bool googleFonts;
+
+  @override
+  State<CustomerApp> createState() => _CustomerAppState();
+}
+
+class _CustomerAppState extends State<CustomerApp> {
+  AppServices get services => widget.services;
+
+  @override
+  void initState() {
+    super.initState();
+    registerTranslations(msCustomer);
+    services.session.addListener(_followProfileLanguage);
+    _followProfileLanguage();
+  }
+
+  @override
+  void dispose() {
+    services.session.removeListener(_followProfileLanguage);
+    super.dispose();
+  }
+
+  /// Signed in: the language chosen in the profile. Signed out: whatever was last used (Bahasa Melayu at first).
+  void _followProfileLanguage() {
+    final profile = services.session.user?.customerProfile;
+    // A new customer's profile is not saved yet: keep the language they picked on the welcome screen.
+    if (profile != null && profile.isComplete) setAppLanguage(profile.preferredLanguage);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,11 +84,13 @@ class CustomerApp extends StatelessWidget {
       services: services,
       child: SessionScope(
         session: services.session,
-        child: MaterialApp(
+        child: LanguageBuilder(
+          builder: (context, _) => MaterialApp(
           title: 'NAKservis!',
           debugShowCheckedModeBanner: false,
-          theme: nakTheme(googleFonts: googleFonts),
+          theme: nakTheme(googleFonts: widget.googleFonts),
           home: const RootGate(),
+        ),
         ),
       ),
     );
@@ -77,7 +108,7 @@ class RootGate extends StatelessWidget {
       SessionStatus.restoring => const _Splash(),
       SessionStatus.unreachable => Scaffold(
           body: LoadError(
-            message: "Can't reach NAKservis. Check your internet connection.",
+            message: tr("Can't reach NAKservis. Check your internet connection."),
             onRetry: session.restore,
           ),
         ),

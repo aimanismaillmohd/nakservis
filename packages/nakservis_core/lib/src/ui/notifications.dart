@@ -7,6 +7,7 @@ import '../api/notifications_api.dart';
 import '../format.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import '../i18n.dart';
 
 /// What to do when a notification is tapped, e.g. open its booking.
 typedef OpenNotification = Future<void> Function(BuildContext context, AppNotification notification);
@@ -60,7 +61,7 @@ class _NotificationBellState extends State<NotificationBell> {
 
   @override
   Widget build(BuildContext context) {
-    final label = _unread == 0 ? 'Notifications' : 'Notifications, $_unread unread';
+    final label = _unread == 0 ? tr('Notifications') : tr('Notifications, {0} unread', [_unread]);
     return IconButton(
       tooltip: label,
       onPressed: _openInbox,
@@ -131,9 +132,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final items = _items;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(tr('Notifications')),
         actions: [
-          if (_unread > 0) TextButton(onPressed: _markAll, child: const Text('Mark all read')),
+          if (_unread > 0) TextButton(onPressed: _markAll, child: Text(tr('Mark all read'))),
         ],
       ),
       body: items == null
@@ -144,17 +145,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               onRefresh: _load,
               child: items.isEmpty
                   ? ListView(
-                      children: const [
+                      children: [
                         SizedBox(height: 120),
                         Icon(Icons.notifications_none, size: 48, color: NakColors.muted),
                         SizedBox(height: 12),
                         Center(
-                          child: Text('No notifications yet', style: TextStyle(fontWeight: FontWeight.w700)),
+                          child: Text(tr('No notifications yet'), style: TextStyle(fontWeight: FontWeight.w700)),
                         ),
                         SizedBox(height: 4),
                         Center(
                           child: Text(
-                            'News about your bookings will appear here.',
+                            tr('News about your bookings will appear here.'),
                             style: TextStyle(color: NakColors.muted),
                           ),
                         ),

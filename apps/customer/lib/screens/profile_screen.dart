@@ -28,7 +28,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final profile = SessionScope.read(context).user?.customerProfile;
     _name = TextEditingController(text: profile?.fullName ?? '');
     _email = TextEditingController(text: profile?.email ?? '');
-    _language = profile?.preferredLanguage ?? 'ms';
+    _language = (profile?.isComplete ?? false) ? profile!.preferredLanguage : currentLanguage;
   }
 
   @override
@@ -61,7 +61,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!widget.setup) {
         messenger
         ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text('Profile saved')));
+        ..showSnackBar(SnackBar(content: Text(tr('Profile saved'))));
         navigator.pop();
       }
       // In setup the root screen switches to Home by itself.
@@ -88,11 +88,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.setup ? 'Your profile' : 'Edit profile'),
+        title: Text(widget.setup ? tr('Your profile') : tr('Edit profile')),
         automaticallyImplyLeading: !widget.setup,
         actions: [
           if (widget.setup)
-            TextButton(onPressed: session.signOut, child: const Text('Sign out')),
+            TextButton(onPressed: session.signOut, child: Text(tr('Sign out'))),
         ],
       ),
       body: SafeArea(
@@ -102,10 +102,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             padding: const EdgeInsets.all(20),
             children: [
               if (widget.setup) ...[
-                Text('Welcome to NAKservis!', style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text(tr('Welcome to NAKservis!'), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 Text(
-                  'Tell us your name so suppliers know who they are serving.',
+                  tr('Tell us your name so suppliers know who they are serving.'),
                   style: text.bodyMedium?.copyWith(color: NakColors.muted, height: 1.45),
                 ),
                 const SizedBox(height: 24),
@@ -116,8 +116,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 autofillHints: const [AutofillHints.name],
                 textInputAction: TextInputAction.next,
                 maxLength: 120,
-                decoration: InputDecoration(labelText: 'Full name', counterText: '', errorText: _fieldErrors['full_name']),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your full name.' : null,
+                decoration: InputDecoration(labelText: tr('Full name'), counterText: '', errorText: _fieldErrors['full_name']),
+                validator: (v) => (v == null || v.trim().isEmpty) ? tr('Enter your full name.') : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -126,23 +126,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 autofillHints: const [AutofillHints.email],
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
-                  labelText: 'Email (optional)',
-                  helperText: 'For receipts. We never share it.',
+                  labelText: tr('Email (optional)'),
+                  helperText: tr('For receipts. We never share it.'),
                   errorText: _fieldErrors['email'],
                 ),
                 validator: (v) {
                   final value = v?.trim() ?? '';
                   if (value.isEmpty) return null;
-                  return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value) ? null : 'Enter a valid email address.';
+                  return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value) ? null : tr('Enter a valid email address.');
                 },
               ),
               const SizedBox(height: 20),
-              Text('Preferred language', style: text.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
+              Text(tr('Preferred language'), style: text.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'ms', label: Text('Bahasa Melayu')),
-                  ButtonSegment(value: 'en', label: Text('English')),
+                segments: [
+                  ButtonSegment(value: 'ms', label: Text(tr('Bahasa Melayu'))),
+                  ButtonSegment(value: 'en', label: Text(tr('English'))),
                 ],
                 selected: {_language},
                 showSelectedIcon: false,
@@ -154,15 +154,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
               const SizedBox(height: 6),
               Text(
-                'Used for SMS and notifications.',
+                tr('Used for SMS and notifications.'),
                 style: text.bodySmall?.copyWith(color: NakColors.muted),
               ),
               if (phone != null) ...[
                 const SizedBox(height: 20),
                 InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Mobile number',
-                    helperText: 'Your sign-in number. It cannot be changed here.',
+                  decoration: InputDecoration(
+                    labelText: tr('Mobile number'),
+                    helperText: tr('Your sign-in number. It cannot be changed here.'),
                     enabled: false,
                   ),
                   child: Text(formatMalaysianMobile(phone)),
@@ -170,7 +170,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
               if (_error != null) ...[const SizedBox(height: 16), ErrorNotice(_error!)],
               const SizedBox(height: 28),
-              PrimaryButton(label: widget.setup ? 'Continue' : 'Save', loading: _saving, onPressed: _save),
+              PrimaryButton(label: widget.setup ? tr('Continue') : tr('Save'), loading: _saving, onPressed: _save),
             ],
           ),
         ),

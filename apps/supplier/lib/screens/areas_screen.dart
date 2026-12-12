@@ -64,7 +64,7 @@ class _AreasScreenState extends State<AreasScreen> {
       await services.profile.load();
       messenger
         ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text('Areas saved')));
+        ..showSnackBar(SnackBar(content: Text(tr('Areas saved'))));
       navigator.pop();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -76,14 +76,14 @@ class _AreasScreenState extends State<AreasScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Areas you cover')),
+      appBar: AppBar(title: Text(tr('Areas you cover'))),
       body: FutureBuilder<List<Area>>(
         future: _future,
         builder: (context, snap) {
           if (snap.hasError) {
             final e = snap.error;
             return LoadError(
-              message: e is ApiException ? e.message : 'Could not load areas.',
+              message: e is ApiException ? e.message : tr('Could not load areas.'),
               onRetry: () => setState(() => _future = _load()),
             );
           }
@@ -92,9 +92,10 @@ class _AreasScreenState extends State<AreasScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
-              const Text(
-                "Tick the districts you work in. You'll be offered bookings in open districts, on days you have "
-                'working hours. Districts marked "Coming soon" take no bookings yet, but you can choose them now.',
+              Text(
+                tr(
+                  'Tick the districts you work in. You\'ll be offered bookings in open districts, on days you have working hours. Districts marked "Coming soon" take no bookings yet, but you can choose them now.',
+                ),
                 style: TextStyle(color: NakColors.muted, fontSize: 14, height: 1.45),
               ),
               const SizedBox(height: 12),
@@ -149,8 +150,8 @@ class _AreasScreenState extends State<AreasScreen> {
               if (_error != null) ...[ErrorNotice(_error!), const SizedBox(height: 10)],
               PrimaryButton(
                 label: _selected.isEmpty
-                    ? 'Choose at least one'
-                    : 'Save ${_selected.length} area${_selected.length == 1 ? '' : 's'}',
+                    ? tr('Choose at least one')
+                    : tr('Save {0} area{1}', [_selected.length, _selected.length == 1 ? '' : 's']),
                 loading: _saving,
                 onPressed: (_changed && _selected.isNotEmpty) ? _save : null,
               ),
@@ -184,7 +185,7 @@ class _StateHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final all = count == total;
-    final open = openCount == 0 ? 'coming soon' : '$openCount open';
+    final open = openCount == 0 ? tr('coming soon') : '$openCount open';
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
       child: Row(
@@ -208,7 +209,7 @@ class _StateHeader extends StatelessWidget {
                           children: [
                             Text(state, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                             Text(
-                              '$count of $total selected · $open',
+                              tr('{0} of {1} selected · {2}', [count, total, open]),
                               style: const TextStyle(color: NakColors.muted, fontSize: 13),
                             ),
                           ],
@@ -222,7 +223,10 @@ class _StateHeader extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => onAll(!all),
-            child: Text(all ? 'Clear' : 'Select all', semanticsLabel: all ? 'Clear $state' : 'Select all in $state'),
+            child: Text(
+              all ? tr('Clear') : tr('Select all'),
+              semanticsLabel: all ? tr('Clear {0}', [state]) : tr('Select all in {0}', [state]),
+            ),
           ),
         ],
       ),

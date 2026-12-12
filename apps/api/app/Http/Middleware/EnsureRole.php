@@ -15,12 +15,12 @@ class EnsureRole
         $user = $request->user();
 
         if (! $user || ! $user->isActive()) {
-            abort(403, 'This account is not active.');
+            abort(403, __('This account is not active.'));
         }
 
         $allowed = array_map(fn (string $r) => UserRole::from($r), $roles);
         if (! in_array($user->role, $allowed, true)) {
-            abort(403, 'You do not have access to this resource.');
+            abort(403, __('You do not have access to this resource.'));
         }
 
         return $next($request);

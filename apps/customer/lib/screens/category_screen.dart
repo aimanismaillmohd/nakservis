@@ -36,8 +36,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
           if (snap.hasError) {
             final e = snap.error;
             final message = (e is ApiException && e.statusCode == 404)
-                ? 'This category is no longer available.'
-                : (e is ApiException ? e.message : 'Could not load services.');
+                ? tr('This category is no longer available.')
+                : (e is ApiException ? e.message : tr('Could not load services.'));
             return LoadError(message: message, onRetry: _reload);
           }
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
@@ -47,19 +47,19 @@ class _CategoryScreenState extends State<CategoryScreen> {
             padding: const EdgeInsets.all(20),
             children: [
               Text(
-                category.description ?? 'Choose what you need.',
+                category.description ?? tr('Choose what you need.'),
                 style: const TextStyle(color: NakColors.muted, fontSize: 14, height: 1.45),
               ),
               const SizedBox(height: 6),
-              const Text(
-                "The final price comes from the supplier's quotation, which you approve before paying.",
+              Text(
+                tr("The final price comes from the supplier's quotation, which you approve before paying."),
                 style: TextStyle(color: NakColors.muted, fontSize: 13, height: 1.45),
               ),
               const SizedBox(height: 16),
               if (category.services.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Text('No services in this category yet.', textAlign: TextAlign.center),
+                  child: Text(tr('No services in this category yet.'), textAlign: TextAlign.center),
                 ),
               for (final service in category.services)
                 ServiceTile(service: service, categoryName: category.name),

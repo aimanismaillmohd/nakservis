@@ -112,4 +112,13 @@ class SupplierOnboardingTest extends TestCase
         $this->actingAs($this->supplier)->putJson('/api/v1/supplier/profile', ['team_size' => 12])
             ->assertOk()->assertJsonPath('data.team_size', 12);
     }
+
+    public function test_supplier_chooses_the_app_language(): void
+    {
+        $this->actingAs($this->supplier)->getJson('/api/v1/supplier/profile')->assertJsonPath('data.preferred_language', 'ms');
+        $this->actingAs($this->supplier)->putJson('/api/v1/supplier/profile', ['preferred_language' => 'en'])
+            ->assertOk()->assertJsonPath('data.preferred_language', 'en');
+        $this->actingAs($this->supplier)->putJson('/api/v1/supplier/profile', ['preferred_language' => 'fr'])
+            ->assertJsonValidationErrors('preferred_language');
+    }
 }

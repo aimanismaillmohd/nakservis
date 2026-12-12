@@ -121,7 +121,13 @@ class FakeApi {
               'paid_sen': 0,
               'due_sen': due,
             },
-            'this_month': {'month': '2026-12', 'jobs': done.length, 'earned_sen': due, 'customers_paid_sen': due, 'commission_sen': 0},
+            'this_month': {
+              'month': '2026-12',
+              'jobs': done.length,
+              'earned_sen': due,
+              'customers_paid_sen': due,
+              'commission_sen': 0,
+            },
             'payouts': [
               for (final j in done)
                 {
@@ -257,6 +263,11 @@ Future<void> pumpApp(WidgetTester tester, FakeApi fake, {String? savedToken}) as
 Finder submitButton() => find.widgetWithText(FilledButton, 'Submit for verification');
 
 void main() {
+  setUp(() {
+    debugForceLanguage = 'en'; // most tests read English text
+    setAppLanguage('ms');
+  });
+
   testWidgets('new supplier sets up the business and submits for verification', (tester) async {
     final fake = FakeApi();
     await pumpApp(tester, fake);
@@ -541,5 +552,45 @@ void main() {
     await pumpApp(tester, fake, savedToken: 'saved');
 
     expect(find.textContaining('None of your areas are open for bookings yet'), findsOneWidget);
+  });
+
+  group('Bahasa Melayu', () {
+    setUp(() => debugForceLanguage = null);
+
+    testWidgets('a verified supplier sees the app in Malay and can switch to English', (tester) async {
+      final fake = FakeApi()
+        ..profile.addAll({
+          'business_name': 'Johor Cool',
+          'business_type': 'individual',
+          'contact_name': 'Faiz',
+          'team_size': 2,
+          'payout_percent': 75,
+          'preferred_language': 'ms',
+          'verification_status': 'approved',
+        })
+        ..serviceIds = {'s2'}
+        ..areaIds = {'a1'}
+        ..bank = {'bank_name': 'Test Bank', 'account_holder': 'Faiz', 'account_number_last4': '7890'};
+      await pumpApp(tester, fake, savedToken: 'saved');
+
+      expect(find.text('Rakan yang disahkan'), findsOneWidget);
+      expect(find.text('Jemputan baharu'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English'));
+      await tester.pumpAndSettle();
+      expect(fake.profile['preferred_language'], 'en', reason: 'saved, so notifications follow');
+      expect(find.text('Verified partner'), findsOneWidget);
+      expect(find.text('New invitations'), findsOneWidget);
+    });
+
+    testWidgets('the welcome screen starts in Malay', (tester) async {
+      await pumpApp(tester, FakeApi());
+      expect(find.text('Dapatkan kerja daripada pelanggan berhampiran anda.'), findsOneWidget);
+      await tester.tap(find.text('English'));
+      await tester.pumpAndSettle();
+      expect(find.text('Get jobs from customers near you.'), findsOneWidget);
+    });
   });
 }

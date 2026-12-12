@@ -5,6 +5,7 @@ import '../api/catalogue_api.dart';
 import '../phone.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import '../i18n.dart';
 
 /// One question and answer on the Help screen.
 typedef Faq = ({String question, String answer});
@@ -27,11 +28,11 @@ class _HelpScreenState extends State<HelpScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Help & support')),
+      appBar: AppBar(title: Text(tr('Help & support'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Common questions', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text(tr('Common questions'), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Card(
             child: Column(
@@ -47,7 +48,7 @@ class _HelpScreenState extends State<HelpScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          Text('Contact NAKservis!', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text(tr('Contact NAKservis!'), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           FutureBuilder<SupportInfo>(
             future: _support,
@@ -61,15 +62,14 @@ class _HelpScreenState extends State<HelpScreen> {
               if (snap.hasError) {
                 final e = snap.error;
                 return LoadError(
-                  message: e is ApiException ? e.message : 'Could not load the support contact.',
+                  message: e is ApiException ? e.message : tr('Could not load the support contact.'),
                   onRetry: () => setState(() => _support = widget.catalogue.support()),
                 );
               }
               final s = snap.data!;
               if (s.isEmpty) {
-                return const Text(
-                  'Support contact details are coming soon. For a booking, use the supplier\'s phone number '
-                  'on the booking.',
+                return Text(
+                  tr("Support contact details are coming soon. For a booking, use the supplier's phone number on the booking."),
                   style: TextStyle(color: NakColors.body, height: 1.5),
                 );
               }
@@ -77,21 +77,21 @@ class _HelpScreenState extends State<HelpScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (s.hours != null) ...[
-                    Text('Open ${s.hours}', style: const TextStyle(color: NakColors.body)),
+                    Text(tr('Open {0}', [s.hours]), style: const TextStyle(color: NakColors.body)),
                     const SizedBox(height: 10),
                   ],
                   if (s.whatsappUrl != null)
                     FilledButton.icon(
                       onPressed: () => openExternalUrl(Uri.parse(s.whatsappUrl!)),
                       icon: const Icon(Icons.chat_outlined),
-                      label: const Text('WhatsApp us'),
+                      label: Text(tr('WhatsApp us')),
                     ),
                   if (s.phone != null) ...[
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: () => openExternalUrl(Uri(scheme: 'tel', path: s.phone)),
                       icon: const Icon(Icons.call_outlined),
-                      label: Text('Call ${formatMalaysianMobile(s.phone!)}'),
+                      label: Text(tr('Call {0}', [formatMalaysianMobile(s.phone!)])),
                     ),
                   ],
                   if (s.email != null) ...[
@@ -99,12 +99,12 @@ class _HelpScreenState extends State<HelpScreen> {
                     OutlinedButton.icon(
                       onPressed: () => openExternalUrl(Uri(scheme: 'mailto', path: s.email)),
                       icon: const Icon(Icons.mail_outline),
-                      label: Text('Email ${s.email}'),
+                      label: Text(tr('Email {0}', [s.email])),
                     ),
                   ],
                   const SizedBox(height: 10),
-                  const Text(
-                    'Please have your booking reference (e.g. NKS-AB12CD) ready.',
+                  Text(
+                    tr('Please have your booking reference (e.g. NKS-AB12CD) ready.'),
                     style: TextStyle(color: NakColors.muted, fontSize: 13),
                   ),
                 ],

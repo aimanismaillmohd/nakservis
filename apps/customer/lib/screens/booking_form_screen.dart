@@ -65,7 +65,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       firstDate: first,
       lastDate: today.add(const Duration(days: BookingFormScreen.maxDaysAhead)),
       initialDate: _date ?? first,
-      helpText: 'Preferred date',
+      helpText: tr('Preferred date'),
     );
     if (picked != null) setState(() => _date = picked);
   }
@@ -73,8 +73,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   Future<void> _submit() async {
     setState(() {
       _fieldErrors = {
-        'area_id': _area == null ? 'Choose your area.' : null,
-        'preferred_date': _date == null ? 'Choose a date.' : null,
+        'area_id': _area == null ? tr('Choose your area.') : null,
+        'preferred_date': _date == null ? tr('Choose a date.') : null,
       };
       _error = null;
     });
@@ -109,7 +109,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     final category = widget.categoryName ?? widget.service.category?.name;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Book a service')),
+      appBar: AppBar(title: Text(tr('Book a service'))),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -126,9 +126,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               ),
               const SizedBox(height: 20),
               _PickerField(
-                label: 'Area',
+                label: tr('Area'),
                 value: _area?.label,
-                placeholder: 'Choose your area',
+                placeholder: tr('Choose your area'),
                 icon: Icons.location_on_outlined,
                 error: _fieldErrors['area_id'],
                 onTap: _pickArea,
@@ -142,22 +142,22 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 textCapitalization: TextCapitalization.words,
                 autofillHints: const [AutofillHints.fullStreetAddress],
                 decoration: InputDecoration(
-                  labelText: 'Service address',
-                  hintText: 'House number, street, taman, postcode',
-                  helperText: 'Shared with the supplier only after they accept.',
+                  labelText: tr('Service address'),
+                  hintText: tr('House number, street, taman, postcode'),
+                  helperText: tr('Shared with the supplier only after they accept.'),
                   alignLabelWithHint: true,
                   errorText: _fieldErrors['address'],
                 ),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter the address.' : null,
+                validator: (v) => (v == null || v.trim().isEmpty) ? tr('Enter the address.') : null,
               ),
               const SizedBox(height: 16),
               _PickerField(
-                label: 'Preferred date',
+                label: tr('Preferred date'),
                 value: _date == null ? null : formatDay(toYmd(_date!)),
-                placeholder: 'Choose a date',
+                placeholder: tr('Choose a date'),
                 icon: Icons.event_outlined,
                 error: _fieldErrors['preferred_date'],
-                helper: 'The supplier proposes a time on this day when they accept.',
+                helper: tr('The supplier proposes a time on this day when they accept.'),
                 onTap: _pickDate,
               ),
               const SizedBox(height: 16),
@@ -167,8 +167,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 maxLines: 6,
                 maxLength: 1000,
                 decoration: InputDecoration(
-                  labelText: 'Describe the problem (optional)',
-                  hintText: 'e.g. Unit in master bedroom drips water and is not cold.',
+                  labelText: tr('Describe the problem (optional)'),
+                  hintText: tr('e.g. Unit in master bedroom drips water and is not cold.'),
                   alignLabelWithHint: true,
                   errorText: _fieldErrors['notes'],
                 ),
@@ -176,11 +176,11 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               if (_error != null) ...[const SizedBox(height: 8), ErrorNotice(_error!)],
               const SizedBox(height: 20),
               Text(
-                "We'll offer your booking to a verified supplier near you. You won't pay anything now.",
+                tr("We'll offer your booking to a verified supplier near you. You won't pay anything now."),
                 style: text.bodySmall?.copyWith(color: NakColors.muted, height: 1.45),
               ),
               const SizedBox(height: 12),
-              PrimaryButton(label: 'Submit booking', loading: _saving, onPressed: _submit),
+              PrimaryButton(label: tr('Submit booking'), loading: _saving, onPressed: _submit),
             ],
           ),
         ),
@@ -252,10 +252,9 @@ class _AreaPickerScreenState extends State<AreaPickerScreen> {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Coming soon to ${area.name}'),
+        title: Text(tr('Coming soon to {0}', [area.name])),
         content: Text(
-          "NAKservis! isn't taking bookings in ${area.label} yet. We're "
-          'opening districts across Malaysia one by one. Please check again soon.',
+          tr("NAKservis! isn't taking bookings in {0} yet. We're opening districts across Malaysia one by one. Please check again soon.", [area.label]),
         ),
         actions: [
           TextButton(
@@ -275,14 +274,14 @@ class _AreaPickerScreenState extends State<AreaPickerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Your area')),
+      appBar: AppBar(title: Text(tr('Your area'))),
       body: FutureBuilder<List<Area>>(
         future: _future,
         builder: (context, snap) {
           if (snap.hasError) {
             final e = snap.error;
             return LoadError(
-              message: e is ApiException ? e.message : 'Could not load areas.',
+              message: e is ApiException ? e.message : tr('Could not load areas.'),
               onRetry: () => setState(() => _future = AppServices.of(context).catalogue.areas()),
             );
           }
@@ -298,14 +297,14 @@ class _AreaPickerScreenState extends State<AreaPickerScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                 child: TextField(
                   onChanged: (v) => setState(() => _query = v),
-                  decoration: const InputDecoration(hintText: 'Search your district or state', prefixIcon: Icon(Icons.search)),
+                  decoration: InputDecoration(hintText: tr('Search your district or state'), prefixIcon: Icon(Icons.search)),
                 ),
               ),
               if (groups.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(24),
                   child: Text(
-                    "No matching area. NAKservis! may not serve your area yet.",
+                    tr('No matching area. NAKservis! may not serve your area yet.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: NakColors.body),
                   ),

@@ -17,6 +17,7 @@ Flutter app for suppliers. Sprint 1 covers signing up and getting verified:
 | Earnings | Paid to your bank, still to be paid, this month so far, and every payout (customer paid, commission, your share, due date or bank reference) |
 | Notifications | Bell on the dashboard with an inbox: invitations, payments, cancellations, reviews, payouts, verification |
 | Help & support | From the menu: common questions (invitations, payment, commission, no cash, quotations, cancellations) and NAKservis! support contact |
+| Language | Bahasa Melayu by default; switch to English on the welcome screen or from the menu. The choice is saved, and notices follow it (ADR 0010) |
 | Weekly working hours | Time ranges per day, Monday first; "Copy Monday's hours to Tue–Fri"; overlaps and end-before-start are flagged before saving |
 
 Submitting needs business details (including team size: how many workers you have), at least one service, at least one area and a bank account. Working hours are optional to submit, but you are only offered bookings on days you work.

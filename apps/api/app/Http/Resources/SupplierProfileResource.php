@@ -21,6 +21,7 @@ class SupplierProfileResource extends JsonResource
             'service_area' => $this->service_area,
             'bio' => $this->bio,
             'team_size' => $this->team_size,
+            'preferred_language' => $this->preferred_language ?? 'ms',
             // The supplier's share of each payment (ADR 0007); shown to suppliers and admins only.
             'payout_percent' => $this->when(
                 in_array($request->user()?->role, [UserRole::Supplier, UserRole::Admin], true),

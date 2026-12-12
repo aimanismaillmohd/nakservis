@@ -58,11 +58,11 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Pay ${formatRinggit(q.totalSen)}',
+              Text(tr('Pay {0}', [formatRinggit(q.totalSen)]),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
-              const Text(
-                'NAKservis! keeps your payment safe and pays the supplier only after the job is done.',
+              Text(
+                tr('NAKservis! keeps your payment safe and pays the supplier only after the job is done.'),
                 style: TextStyle(color: NakColors.body, height: 1.45),
               ),
               const SizedBox(height: 12),
@@ -72,8 +72,8 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                   child: ListTile(
                     leading: Icon(m == PaymentMethod.fpx ? Icons.account_balance_outlined : Icons.account_balance_wallet_outlined,
                         color: NakColors.primary),
-                    title: Text(m.label, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(m.hint),
+                    title: Text(tr(m.label), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(tr(m.hint)),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.pop(context, m),
                   ),
@@ -106,22 +106,22 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Decline this quotation?'),
+        title: Text(tr('Decline this quotation?')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('The supplier can send you a new one.'),
+            Text(tr('The supplier can send you a new one.')),
             const SizedBox(height: 12),
             TextField(
               controller: reason,
               maxLength: 500,
-              decoration: const InputDecoration(labelText: 'Reason (optional, the supplier sees it)'),
+              decoration: InputDecoration(labelText: tr('Reason (optional, the supplier sees it)')),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Decline')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Back'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Decline'))),
         ],
       ),
     );
@@ -161,27 +161,27 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cancel this booking?'),
+        title: Text(tr('Cancel this booking?')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(_booking.status == BookingStatus.accepted
-                ? 'The supplier will see that you cancelled.'
-                : "We'll stop looking for a supplier."),
+                ? tr('The supplier will see that you cancelled.')
+                : tr("We'll stop looking for a supplier.")),
             const SizedBox(height: 12),
             TextField(
               controller: reason,
               maxLength: 500,
-              decoration: const InputDecoration(labelText: 'Reason (optional)'),
+              decoration: InputDecoration(labelText: tr('Reason (optional)')),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep booking')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Keep booking'))),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: NakColors.error),
-            child: const Text('Cancel booking'),
+            child: Text(tr('Cancel booking')),
           ),
         ],
       ),
@@ -228,7 +228,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            service == null ? 'Service' : service.name,
+                            service == null ? tr('Service') : service.name,
                             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                           ),
                         ),
@@ -240,11 +240,11 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                       Text(service!.category!.name, style: const TextStyle(color: NakColors.muted)),
                     ],
                     const SizedBox(height: 12),
-                    _Row('Date', formatDay(b.preferredDate)),
-                    if (b.visitTime != null) _Row('Visit time', formatTime(b.visitTime!)),
-                    if (b.area != null) _Row('Area', b.area!.label),
-                    if (b.address != null) _Row('Address', b.address!),
-                    if (b.notes != null) _Row('Your note', b.notes!),
+                    _Row(tr('Date'), formatDay(b.preferredDate)),
+                    if (b.visitTime != null) _Row(tr('Visit time'), formatTime(b.visitTime!)),
+                    if (b.area != null) _Row(tr('Area'), b.area!.label),
+                    if (b.address != null) _Row(tr('Address'), b.address!),
+                    if (b.notes != null) _Row(tr('Your note'), b.notes!),
                   ],
                 ),
               ),
@@ -257,13 +257,13 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Your supplier', style: TextStyle(color: NakColors.muted, fontSize: 13)),
+                      Text(tr('Your supplier'), style: TextStyle(color: NakColors.muted, fontSize: 13)),
                       const SizedBox(height: 4),
                       Text(
                         b.supplier!.businessName ?? b.supplier!.name,
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                       ),
-                      if (b.supplier!.businessName != null) Text('Contact: ${b.supplier!.name}'),
+                      if (b.supplier!.businessName != null) Text(tr('Contact: {0}', [b.supplier!.name])),
                       if (b.supplier!.phone != null) PhoneLink(b.supplier!.phone!),
                     ],
                   ),
@@ -293,9 +293,8 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
             if (_error != null) ...[const SizedBox(height: 16), ErrorNotice(_error!)],
             if (b.status.canCancel && b.isPaid) ...[
               const SizedBox(height: 20),
-              const Text(
-                'This job is paid, so it can no longer be cancelled in the app. '
-                'If something is wrong, contact NAKservis! support for help or a refund.',
+              Text(
+                tr('This job is paid, so it can no longer be cancelled in the app. If something is wrong, contact NAKservis! support for help or a refund.'),
                 style: TextStyle(color: NakColors.muted, fontSize: 13, height: 1.45),
               ),
             ],
@@ -306,7 +305,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                   MaterialPageRoute<void>(builder: (_) => BookingFormScreen(service: b.service!, copyFrom: b)),
                 ),
                 icon: const Icon(Icons.replay),
-                label: Text(b.status == BookingStatus.noSupplier ? 'Try another date' : 'Book again'),
+                label: Text(b.status == BookingStatus.noSupplier ? tr('Try another date') : tr('Book again')),
               ),
             ],
             if (b.status.canCancel && !b.isPaid) ...[
@@ -317,7 +316,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                   side: const BorderSide(color: NakColors.error),
                 ),
                 onPressed: _cancelling ? null : _cancel,
-                child: Text(_cancelling ? 'Cancelling…' : 'Cancel booking'),
+                child: Text(_cancelling ? tr('Cancelling…') : tr('Cancel booking')),
               ),
             ],
           ],
@@ -337,49 +336,45 @@ class _StatusPanel extends StatelessWidget {
     final (icon, title, body, bg, fg) = switch (booking.status) {
       BookingStatus.matching => (
           Icons.search,
-          'Finding a verified supplier',
-          "We're offering your booking to verified suppliers in your area, one at a time. "
-              "You'll see who accepted here. Pull down to check.",
+          tr('Finding a verified supplier'),
+          tr("We're offering your booking to verified suppliers in your area, one at a time. You'll see who accepted here. Pull down to check."),
           NakColors.amberTint,
           NakColors.amberText,
         ),
       BookingStatus.accepted => (
           Icons.check_circle_outline,
-          'Booking confirmed',
-          '${booking.supplier?.businessName ?? 'Your supplier'} will visit on ${formatDay(booking.preferredDate)}'
-              '${booking.visitTime == null ? '' : ' at ${formatTime(booking.visitTime!)}'}. '
-              "They'll send a quotation. You pay for it here in the app, and work starts only after that.",
+          tr('Booking confirmed'),
+          tr("{0} will visit on {1}{2}. They'll send a quotation. You pay for it here in the app, and work starts only after that.", [booking.supplier?.businessName ?? tr('Your supplier'), formatDay(booking.preferredDate), booking.visitTime == null ? '' : tr(' at {0}', [formatTime(booking.visitTime!)])]),
           NakColors.primaryTint,
           NakColors.primaryDark,
         ),
       BookingStatus.inProgress => (
           Icons.handyman_outlined,
-          'Job in progress',
-          '${booking.supplier?.businessName ?? 'Your supplier'} has started work. '
-              "You'll see here when they mark it as done.",
+          tr('Job in progress'),
+          tr("{0} has started work. You'll see here when they mark it as done.", [booking.supplier?.businessName ?? tr('Your supplier')]),
           const Color(0xFFEAF0F6),
           const Color(0xFF1F3A52),
         ),
       BookingStatus.completed => (
           Icons.task_alt,
-          'Job done',
-          'Thank you for paying in the app. Please rate the supplier below.',
+          tr('Job done'),
+          tr('Thank you for paying in the app. Please rate the supplier below.'),
           NakColors.primaryTint,
           NakColors.primaryDark,
         ),
       BookingStatus.noSupplier => (
           Icons.event_busy_outlined,
-          'No supplier available',
-          'Sorry, no verified supplier could take this booking. Try another date: your address and note are filled in for you.',
+          tr('No supplier available'),
+          tr('Sorry, no verified supplier could take this booking. Try another date: your address and note are filled in for you.'),
           NakColors.errorTint,
           const Color(0xFF912018),
         ),
       BookingStatus.cancelled => (
           Icons.cancel_outlined,
-          'Booking cancelled',
+          tr('Booking cancelled'),
           booking.cancelledBy == 'admin'
-              ? 'NAKservis cancelled this booking${booking.cancelReason == null ? '.' : ': ${booking.cancelReason}'}'
-              : 'You cancelled this booking.',
+              ? tr('NAKservis cancelled this booking{0}', [booking.cancelReason == null ? '.' : ': ${booking.cancelReason}'])
+              : tr('You cancelled this booking.'),
           NakColors.background,
           NakColors.body,
         ),
@@ -452,7 +447,7 @@ class _QuotationCard extends StatelessWidget {
     final approved = booking.approvedQuotation;
     final shown = pending ?? approved;
     final lastDeclined = booking.quotations.where((q) => q.status == QuotationStatus.declined).firstOrNull;
-    final supplier = booking.supplier?.businessName ?? 'Your supplier';
+    final supplier = booking.supplier?.businessName ?? tr('Your supplier');
 
     return Card(
       child: Padding(
@@ -462,13 +457,13 @@ class _QuotationCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Expanded(
-                  child: Text('Quotation', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                Expanded(
+                  child: Text(tr('Quotation'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                 ),
                 if (approved != null)
-                  const Text('Paid', style: TextStyle(color: NakColors.primaryDark, fontWeight: FontWeight.w700)),
+                  Text(tr('Paid'), style: TextStyle(color: NakColors.primaryDark, fontWeight: FontWeight.w700)),
                 if (pending != null)
-                  Text(booking.isPaying ? 'Payment in progress' : 'Needs your answer',
+                  Text(booking.isPaying ? tr('Payment in progress') : tr('Needs your answer'),
                       style: const TextStyle(color: NakColors.amberText, fontWeight: FontWeight.w700)),
               ],
             ),
@@ -476,18 +471,16 @@ class _QuotationCard extends StatelessWidget {
             if (shown == null)
               Text(
                 lastDeclined != null
-                    ? 'You declined a quotation of ${formatRinggit(lastDeclined.totalSen)}. '
-                        '$supplier can send you a new one.'
-                    : '$supplier will send a quotation here, often after checking the job on the visit. '
-                        'You pay for it in the app; nothing is charged before that.',
+                    ? tr('You declined a quotation of {0}. {1} can send you a new one.', [formatRinggit(lastDeclined.totalSen), supplier])
+                    : tr('{0} will send a quotation here, often after checking the job on the visit. You pay for it in the app; nothing is charged before that.', [supplier]),
                 style: const TextStyle(color: NakColors.body, height: 1.45),
               )
             else
               QuotationTable(shown),
             if (pending != null && booking.isPaying) ...[
               const SizedBox(height: 16),
-              const Text(
-                'Finish paying on the bank or eWallet page. This screen updates by itself when the payment goes through.',
+              Text(
+                tr('Finish paying on the bank or eWallet page. This screen updates by itself when the payment goes through.'),
                 style: TextStyle(color: NakColors.body, height: 1.45),
               ),
               if (booking.payment?.checkoutUrl != null) ...[
@@ -495,14 +488,14 @@ class _QuotationCard extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: () => openExternalUrl(Uri.parse(booking.payment!.checkoutUrl!)),
                   icon: const Icon(Icons.open_in_new),
-                  label: const Text('Open payment page again'),
+                  label: Text(tr('Open payment page again')),
                 ),
               ],
-              TextButton(onPressed: busy ? null : () => onPay(pending), child: const Text('Start again with another method')),
+              TextButton(onPressed: busy ? null : () => onPay(pending), child: Text(tr('Start again with another method'))),
             ] else if (pending != null) ...[
               if (booking.payment?.status == PaymentStatus.failed) ...[
                 const SizedBox(height: 12),
-                ErrorNotice('Payment not completed. ${booking.payment!.failureReason ?? ''} You can try again.'.trim()),
+                ErrorNotice(tr('Payment not completed. {0} You can try again.', [booking.payment!.failureReason ?? '']).trim()),
               ],
               const SizedBox(height: 16),
               Row(
@@ -510,7 +503,7 @@ class _QuotationCard extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: busy ? null : () => onDecline(pending),
-                      child: const Text('Decline'),
+                      child: Text(tr('Decline')),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -518,7 +511,7 @@ class _QuotationCard extends StatelessWidget {
                     flex: 2,
                     child: FilledButton(
                       onPressed: busy ? null : () => onPay(pending),
-                      child: Text('Pay ${formatRinggit(pending.totalSen)}'),
+                      child: Text(tr('Pay {0}', [formatRinggit(pending.totalSen)])),
                     ),
                   ),
                 ],
@@ -542,19 +535,19 @@ class _PaymentCard extends StatelessWidget {
     if (p == null || p.status == PaymentStatus.pending || p.status == PaymentStatus.failed) {
       return const SizedBox.shrink();
     }
-    final how = p.method == null ? '' : ' by ${p.method!.label}';
-    final when = p.paidAt == null ? '' : ' on ${formatDay(toYmd(p.paidAt!))}';
+    final how = p.method == null ? '' : tr(' by {0}', [tr(p.method!.label)]);
+    final when = p.paidAt == null ? '' : tr(' on {0}', [formatDay(toYmd(p.paidAt!))]);
     final (String title, String body) = switch (p.status) {
       PaymentStatus.refundDue => (
-          'Refund on its way',
-          'NAKservis! will refund ${formatRinggit(p.amountSen)} to you.',
+          tr('Refund on its way'),
+          tr('NAKservis! will refund {0} to you.', [formatRinggit(p.amountSen)]),
         ),
-      PaymentStatus.refunded => ('Refunded', '${formatRinggit(p.amountSen)} was refunded to you.'),
+      PaymentStatus.refunded => (tr('Refunded'), tr('{0} was refunded to you.', [formatRinggit(p.amountSen)])),
       _ => (
-          'Paid ${formatRinggit(p.amountSen)}',
+          tr('Paid {0}', [formatRinggit(p.amountSen)]),
           booking.status == BookingStatus.completed
-              ? 'Paid$how$when. NAKservis! pays the supplier for you; no cash is needed.'
-              : 'Paid$how$when. NAKservis! holds it and pays the supplier only after the job is done.',
+              ? tr('Paid{0}{1}. NAKservis! pays the supplier for you; no cash is needed.', [how, when])
+              : tr('Paid{0}{1}. NAKservis! holds it and pays the supplier only after the job is done.', [how, when]),
         ),
     };
     return Container(
@@ -613,7 +606,7 @@ class _ReviewFormState extends State<_ReviewForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Rate the supplier', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            Text(tr('Rate the supplier'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -633,11 +626,11 @@ class _ReviewFormState extends State<_ReviewForm> {
               maxLength: 1000,
               maxLines: 3,
               minLines: 1,
-              decoration: const InputDecoration(labelText: 'Comment (optional)'),
+              decoration: InputDecoration(labelText: tr('Comment (optional)')),
             ),
             const SizedBox(height: 8),
             PrimaryButton(
-              label: _rating == 0 ? 'Choose a rating' : 'Submit rating',
+              label: _rating == 0 ? tr('Choose a rating') : tr('Submit rating'),
               loading: widget.busy,
               onPressed: _rating == 0 ? null : () => widget.onSubmit(_rating, _comment.text),
             ),
@@ -661,10 +654,10 @@ class _ReviewDone extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Your rating', style: TextStyle(color: NakColors.muted, fontSize: 13)),
+            Text(tr('Your rating'), style: TextStyle(color: NakColors.muted, fontSize: 13)),
             const SizedBox(height: 4),
             Semantics(
-              label: '${review.rating} out of 5 stars',
+              label: tr('{0} out of 5 stars', [review.rating]),
               child: ExcludeSemantics(
                 child: Row(
                   children: [

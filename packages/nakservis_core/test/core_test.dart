@@ -25,6 +25,8 @@ Map<String, dynamic> userJson({String role = 'customer', bool complete = false})
     };
 
 void main() {
+  setUpAll(() => debugForceLanguage = 'en');
+
   group('normalizeMalaysianMobile (mirrors the API)', () {
     test('accepts common ways of writing a number', () {
       expect(normalizeMalaysianMobile('012-345 6789'), '+60123456789');
@@ -64,6 +66,7 @@ void main() {
       expect(seen.url.toString(), 'http://api.test/api/v1/customer/profile');
       expect(seen.headers['Authorization'], 'Bearer abc');
       expect(seen.headers['Accept'], 'application/json');
+      expect(seen.headers['Accept-Language'], 'en', reason: 'the API answers in the app language');
       expect(jsonDecode(seen.body), {'full_name': 'A'});
     });
 

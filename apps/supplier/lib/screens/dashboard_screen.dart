@@ -96,6 +96,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  /// Switches between Bahasa Melayu and English and saves it, so notifications follow too.
+  Future<void> _switchLanguage() async {
+    final services = AppServices.of(context);
+    final next = currentLanguage == 'ms' ? 'en' : 'ms';
+    setAppLanguage(next);
+    try {
+      services.profile.set(await services.supplier.setLanguage(next));
+    } on ApiException {
+      // Shown in the new language already; it is saved again next time.
+    }
+  }
+
   Future<void> _open(Widget screen) async {
     setState(() => _submitError = null);
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -106,14 +118,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Submit for verification?'),
-        content: const Text(
-          'Our team will review your profile. While it is under review, your business name, '
-          'type and SSM number cannot be changed.',
+        title: Text(tr('Submit for verification?')),
+        content: Text(
+          tr(
+            'Our team will review your profile. While it is under review, your business name, type and SSM number cannot be changed.',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Submit')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Submit'))),
         ],
       ),
     );
@@ -130,11 +143,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       await services.profile.load();
     } on ApiException catch (e) {
       if (!mounted) return;
-      final missing = (e.body['missing'] as List?)?.map((m) => _fieldLabels['$m'] ?? '$m').toList();
+      final missing = (e.body['missing'] as List?)?.map((m) => tr(_fieldLabels['$m'] ?? '$m')).toList();
       setState(
         () => _submitError = (missing == null || missing.isEmpty)
             ? e.message
-            : '${e.message} Missing: ${missing.join(', ')}.',
+            : tr('{0} Missing: {1}.', [e.message, missing.join(', ')]),
       );
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -161,10 +174,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('NAKservis! Partner', style: TextStyle(fontSize: 12, color: Color(0xFFB9C7D2))),
+            Text(tr('NAKservis! Partner'), style: TextStyle(fontSize: 12, color: Color(0xFFB9C7D2))),
             const SizedBox(height: 2),
             Text(
-              user?.name?.isNotEmpty == true ? user!.name! : 'Your business',
+              user?.name?.isNotEmpty == true ? user!.name! : tr('Your business'),
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
             ),
           ],
@@ -172,11 +185,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           NotificationBell(api: services.notifications, onOpen: _openNotification, color: Colors.white),
           PopupMenuButton<String>(
-            tooltip: 'Menu',
+            tooltip: tr('Menu'),
             iconColor: Colors.white,
             onSelected: (v) => switch (v) {
               'signout' => _signOut(),
               'bank' => _open(const BankAccountScreen()),
+              'language' => _switchLanguage(),
               'help' => _open(
                 HelpScreen(
                   catalogue: services.catalogue,
@@ -187,9 +201,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             },
             itemBuilder: (_) => [
               if (user != null) PopupMenuItem(enabled: false, child: Text(formatMalaysianMobile(user.phone))),
-              const PopupMenuItem(value: 'bank', child: Text('Bank account for payouts')),
-              const PopupMenuItem(value: 'help', child: Text('Help & support')),
-              const PopupMenuItem(value: 'signout', child: Text('Sign out')),
+              PopupMenuItem(value: 'bank', child: Text(tr('Bank account for payouts'))),
+              PopupMenuItem(value: 'help', child: Text(tr('Help & support'))),
+              PopupMenuItem(value: 'language', child: Text(currentLanguage == 'ms' ? 'English' : 'Bahasa Melayu')),
+              PopupMenuItem(value: 'signout', child: Text(tr('Sign out'))),
             ],
           ),
         ],
@@ -203,7 +218,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             if (store.error != null) {
               final e = store.error;
               return LoadError(
-                message: e is ApiException ? e.message : 'Could not load your profile.',
+                message: e is ApiException ? e.message : tr('Could not load your profile.'),
                 onRetry: store.load,
               );
             }
@@ -229,15 +244,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 if (approved && profile.ratingCount > 0) ...[
                   const SizedBox(height: 10),
                   Semantics(
-                    label: 'Rated ${profile.ratingAverage} out of 5 from ${profile.ratingCount} reviews',
+                    label: tr('Rated {0} out of 5 from {1} reviews', [profile.ratingAverage, profile.ratingCount]),
                     child: ExcludeSemantics(
                       child: Row(
                         children: [
                           const Icon(Icons.star_rounded, color: Color(0xFFE8A317)),
                           const SizedBox(width: 4),
                           Text(
-                            '${profile.ratingAverage!.toStringAsFixed(1)} · '
-                            '${profile.ratingCount} review${profile.ratingCount == 1 ? '' : 's'}',
+                            tr('{0} · {1} review{2}', [
+                              profile.ratingAverage!.toStringAsFixed(1),
+                              profile.ratingCount,
+                              profile.ratingCount == 1 ? '' : 's',
+                            ]),
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ],
@@ -254,14 +272,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text(
-                            'Add your bank account',
+                          Text(
+                            tr('Add your bank account'),
                             style: TextStyle(color: NakColors.amberText, fontWeight: FontWeight.w800),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            "Customers pay in the app by FPX or Touch 'n Go. NAKservis! transfers your earnings to "
-                            'this account. It is needed to submit your profile.',
+                          Text(
+                            tr(
+                              "Customers pay in the app by FPX or Touch 'n Go. NAKservis! transfers your earnings to this account. It is needed to submit your profile.",
+                            ),
                             style: TextStyle(color: NakColors.amberText, height: 1.45),
                           ),
                           const SizedBox(height: 10),
@@ -270,7 +289,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             child: FilledButton.icon(
                               onPressed: () => _open(const BankAccountScreen()),
                               icon: const Icon(Icons.account_balance_outlined),
-                              label: const Text('Add bank account'),
+                              label: Text(tr('Add bank account')),
                             ),
                           ),
                         ],
@@ -284,12 +303,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: NakColors.amberTint,
                     child: ListTile(
                       leading: const Icon(Icons.groups_outlined, color: NakColors.amberText),
-                      title: const Text(
-                        'Add your team size',
+                      title: Text(
+                        tr('Add your team size'),
                         style: TextStyle(color: NakColors.amberText, fontWeight: FontWeight.w800),
                       ),
-                      subtitle: const Text(
-                        'Tell us how many workers you have for jobs.',
+                      subtitle: Text(
+                        tr('Tell us how many workers you have for jobs.'),
                         style: TextStyle(color: NakColors.amberText),
                       ),
                       trailing: const Icon(Icons.chevron_right, color: NakColors.amberText),
@@ -299,30 +318,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
                 if (approved && areaCount == 0) ...[
                   const SizedBox(height: 12),
-                  const ErrorNotice('Choose the areas you cover below, or you will not receive any bookings.'),
+                  ErrorNotice(tr('Choose the areas you cover below, or you will not receive any bookings.')),
                 ],
                 if (approved && areaCount > 0 && openAreaCount == 0) ...[
                   const SizedBox(height: 12),
-                  const ErrorNotice(
-                    'None of your areas are open for bookings yet. You will get invitations once NAKservis! opens '
-                    'one of them, or add an open area below.',
+                  ErrorNotice(
+                    tr(
+                      'None of your areas are open for bookings yet. You will get invitations once NAKservis! opens one of them, or add an open area below.',
+                    ),
                   ),
                 ],
                 if (approved) ...[
                   const SizedBox(height: 20),
-                  _SectionTitle('New invitations', count: _invitations.length),
+                  _SectionTitle(tr('New invitations'), count: _invitations.length),
                   if (_workError != null) ErrorNotice(_workError!),
                   if (_invitations.isEmpty)
-                    const _EmptyNote('No invitations right now. New bookings in your areas will appear here.'),
+                    _EmptyNote(tr('No invitations right now. New bookings in your areas will appear here.')),
                   for (final inv in _invitations)
                     _InvitationTile(
                       invitation: inv,
                       onTap: () => _open(InvitationScreen(invitation: inv)),
                     ),
                   const SizedBox(height: 16),
-                  _SectionTitle('Your jobs', count: _jobs.length),
-                  if (_jobs.isEmpty)
-                    const _EmptyNote('No open jobs. Accepted bookings appear here until they are done.'),
+                  _SectionTitle(tr('Your jobs'), count: _jobs.length),
+                  if (_jobs.isEmpty) _EmptyNote(tr('No open jobs. Accepted bookings appear here until they are done.')),
                   for (final job in _jobs)
                     _JobTile(
                       job: job,
@@ -334,63 +353,66 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       TextButton.icon(
                         onPressed: () => _open(const PastJobsScreen()),
                         icon: const Icon(Icons.history),
-                        label: const Text('Past jobs'),
+                        label: Text(tr('Past jobs')),
                       ),
                       TextButton.icon(
                         onPressed: () => _open(const EarningsScreen()),
                         icon: const Icon(Icons.account_balance_wallet_outlined),
-                        label: const Text('Earnings'),
+                        label: Text(tr('Earnings')),
                       ),
                     ],
                   ),
                 ],
                 const SizedBox(height: 20),
                 Text(
-                  status.canSubmit ? 'Set up your business' : 'Your business',
+                  status.canSubmit ? tr('Set up your business') : tr('Your business'),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
                 _ChecklistTile(
                   icon: Icons.storefront_outlined,
-                  title: 'Business details',
+                  title: tr('Business details'),
                   subtitle: detailsDone
-                      ? '${profile.businessName ?? ''} · ${profile.teamSize} ${profile.teamSize == 1 ? 'worker' : 'workers'}'
-                      : 'Name, type, contact person and team size',
+                      ? '${profile.businessName ?? ''} · ${profile.teamSize == 1 ? tr('1 worker') : tr('{0} workers', [profile.teamSize])}'
+                      : tr('Name, type, contact person and team size'),
                   done: detailsDone,
                   onTap: () => _open(const BusinessProfileScreen()),
                 ),
                 _ChecklistTile(
                   icon: Icons.handyman_outlined,
-                  title: 'Services you offer',
+                  title: tr('Services you offer'),
                   subtitle: serviceCount == 0
-                      ? 'Choose at least one'
-                      : '$serviceCount service${serviceCount == 1 ? '' : 's'} selected',
+                      ? tr('Choose at least one')
+                      : tr('{0} service{1} selected', [serviceCount, serviceCount == 1 ? '' : 's']),
                   done: serviceCount > 0,
                   onTap: () => _open(const ServicesOfferedScreen()),
                 ),
                 _ChecklistTile(
                   icon: Icons.map_outlined,
-                  title: 'Areas you cover',
+                  title: tr('Areas you cover'),
                   subtitle: areaCount == 0
-                      ? 'Choose where you take jobs'
-                      : '$areaCount area${areaCount == 1 ? '' : 's'}: ${profile.areas!.take(3).map((a) => a.name).join(', ')}${areaCount > 3 ? '…' : ''}',
+                      ? tr('Choose where you take jobs')
+                      : tr(areaCount == 1 ? '1 area: {1}' : '{0} areas: {1}', [
+                          areaCount,
+                          '${profile.areas!.take(3).map((a) => a.name).join(', ')}${areaCount > 3 ? '…' : ''}',
+                        ]),
                   done: areaCount > 0,
                   onTap: () => _open(const AreasScreen()),
                 ),
                 _ChecklistTile(
                   icon: Icons.account_balance_outlined,
-                  title: 'Bank account for payouts',
+                  title: tr('Bank account for payouts'),
                   subtitle: bankDone
                       ? '${profile.bankAccount!.bankName} ····${profile.bankAccount!.last4}'
-                      : 'Customers pay in the app; we transfer your earnings here',
+                      : tr('Customers pay in the app; we transfer your earnings here'),
                   done: bankDone,
                   onTap: () => _open(const BankAccountScreen()),
                 ),
                 _ChecklistTile(
                   icon: Icons.schedule_outlined,
-                  title: 'Weekly working hours',
+                  title: tr('Weekly working hours'),
                   subtitle: slotCount == 0
-                      ? 'You are only offered bookings on days you work'
+                      ? tr('You are only offered bookings on days you work')
                       : _hoursSummary(profile.availability!),
                   done: slotCount > 0,
                   optional: true,
@@ -400,14 +422,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(height: 16),
                   if (_submitError != null) ...[ErrorNotice(_submitError!), const SizedBox(height: 12)],
                   PrimaryButton(
-                    label: status == VerificationStatus.rejected ? 'Submit again' : 'Submit for verification',
+                    label: status == VerificationStatus.rejected ? tr('Submit again') : tr('Submit for verification'),
                     loading: _submitting,
                     onPressed: ready ? _submit : null,
                   ),
                   if (!ready) ...[
                     const SizedBox(height: 8),
-                    const Text(
-                      'Complete your business details, and choose at least one service and one area, to submit.',
+                    Text(
+                      tr('Complete your business details, and choose at least one service and one area, to submit.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: NakColors.muted, fontSize: 13),
                     ),
@@ -511,7 +533,7 @@ class _InvitationTile extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(color: NakColors.amberTint, borderRadius: BorderRadius.circular(8)),
                       child: Text(
-                        '${formatRemaining(invitation.expiresAt)} left',
+                        tr('{0} left', [formatRemaining(invitation.expiresAt)]),
                         style: const TextStyle(color: NakColors.amberText, fontSize: 11, fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -579,7 +601,7 @@ const dayShortNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 String _hoursSummary(List<AvailabilitySlot> slots) {
   final days = slots.map((s) => s.dayOfWeek).toSet();
-  final ordered = [1, 2, 3, 4, 5, 6, 0].where(days.contains).map((d) => dayShortNames[d]);
+  final ordered = [1, 2, 3, 4, 5, 6, 0].where(days.contains).map((d) => tr(dayShortNames[d]));
   return ordered.join(', ');
 }
 
@@ -592,38 +614,45 @@ class _StatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, body, bg, fg, icon) = switch (profile.verificationStatus) {
       VerificationStatus.draft => (
-        'Not yet submitted',
-        'Complete the steps below, then submit your profile. Our team verifies every partner before they can take jobs.',
+        tr('Not yet submitted'),
+        tr(
+          'Complete the steps below, then submit your profile. Our team verifies every partner before they can take jobs.',
+        ),
         NakColors.amberTint,
         NakColors.amberText,
         Icons.edit_note,
       ),
       VerificationStatus.pending => (
-        'Under review',
-        'Submitted${profile.submittedAt == null ? '' : ' on ${_date(profile.submittedAt!)}'}. '
-            "We'll let you know once our team has reviewed your profile. You can still update your services and hours.",
+        tr('Under review'),
+        tr(
+          "Submitted{0}. We'll let you know once our team has reviewed your profile. You can still update your services and hours.",
+          [profile.submittedAt == null ? '' : ' on ${_date(profile.submittedAt!)}'],
+        ),
         const Color(0xFFE8F0FB),
         const Color(0xFF1D4ED8),
         Icons.hourglass_top,
       ),
       VerificationStatus.approved => (
-        'Verified partner',
-        'Your profile is verified. Bookings in your areas appear below as invitations. Open the app regularly: each invitation expires after 2 hours.',
+        tr('Verified partner'),
+        tr(
+          'Your profile is verified. Bookings in your areas appear below as invitations. Open the app regularly: each invitation expires after 2 hours.',
+        ),
         NakColors.primaryTint,
         NakColors.primaryDark,
         Icons.verified,
       ),
       VerificationStatus.rejected => (
-        'Not approved',
-        '${profile.rejectionReason?.isNotEmpty == true ? 'Reason: ${profile.rejectionReason}\n\n' : ''}'
-            'Update your details and submit again.',
+        tr('Not approved'),
+        tr('{0}Update your details and submit again.', [
+          profile.rejectionReason?.isNotEmpty == true ? tr('Reason: {0}\n\n', [profile.rejectionReason]) : '',
+        ]),
         NakColors.errorTint,
         const Color(0xFF912018),
         Icons.error_outline,
       ),
       VerificationStatus.suspended => (
-        'Suspended',
-        'Your partner profile is suspended. Please contact NAKservis support.',
+        tr('Suspended'),
+        tr('Your partner profile is suspended. Please contact NAKservis support.'),
         NakColors.errorTint,
         const Color(0xFF912018),
         Icons.block,
@@ -662,7 +691,7 @@ class _StatusCard extends StatelessWidget {
   static String _date(DateTime d) {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     final local = d.toLocal();
-    return '${local.day} ${months[local.month - 1]} ${local.year}';
+    return '${local.day} ${tr(months[local.month - 1])} ${local.year}';
   }
 }
 
@@ -701,7 +730,7 @@ class _ChecklistTile extends StatelessWidget {
             child: Icon(done ? Icons.check : icon, color: done ? NakColors.primary : NakColors.muted),
           ),
           title: Text(
-            optional ? '$title (optional)' : title,
+            optional ? tr('{0} (optional)', [title]) : title,
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
           ),
           subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),

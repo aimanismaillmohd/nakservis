@@ -1,6 +1,8 @@
 /// Date and time text for Malaysian users, without extra packages.
 library;
 
+import 'i18n.dart';
+
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -8,7 +10,7 @@ const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 
 String formatDay(String ymd) {
   final d = DateTime.tryParse(ymd);
   if (d == null) return ymd;
-  return '${_weekdays[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]} ${d.year}';
+  return '${tr(_weekdays[d.weekday - 1])}, ${d.day} ${tr(_months[d.month - 1])} ${d.year}';
 }
 
 /// `DateTime` → `2026-12-12` (its own calendar day).
@@ -29,12 +31,12 @@ String formatTime(String hhmm) {
 /// Time left until [deadline]: `1 h 25 min`, `12 min`, `less than a minute`, or `expired`.
 String formatRemaining(DateTime deadline, {DateTime? now}) {
   final left = deadline.difference(now ?? DateTime.now());
-  if (left.isNegative || left == Duration.zero) return 'expired';
+  if (left.isNegative || left == Duration.zero) return tr('expired');
   final minutes = left.inMinutes;
-  if (minutes < 1) return 'less than a minute';
-  if (minutes < 60) return '$minutes min';
+  if (minutes < 1) return tr('less than a minute');
+  if (minutes < 60) return tr('{0} min', [minutes]);
   final rest = minutes % 60;
-  return rest == 0 ? '${minutes ~/ 60} h' : '${minutes ~/ 60} h $rest min';
+  return rest == 0 ? tr('{0} h', [minutes ~/ 60]) : tr('{0} h {1} min', [minutes ~/ 60, rest]);
 }
 
 /// Sen → `RM 1,234.50`.
@@ -58,9 +60,9 @@ int? parseRinggit(String text) {
 /// `just now`, `5 min ago`, `3 h ago`, `yesterday`, then the date.
 String formatAgo(DateTime time, {DateTime? now}) {
   final diff = (now ?? DateTime.now()).difference(time);
-  if (diff.inMinutes < 1) return 'just now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
-  if (diff.inHours < 24) return '${diff.inHours} h ago';
-  if (diff.inDays == 1) return 'yesterday';
+  if (diff.inMinutes < 1) return tr('just now');
+  if (diff.inMinutes < 60) return tr('{0} min ago', [diff.inMinutes]);
+  if (diff.inHours < 24) return tr('{0} h ago', [diff.inHours]);
+  if (diff.inDays == 1) return tr('yesterday');
   return formatDay(toYmd(time));
 }

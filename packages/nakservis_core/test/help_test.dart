@@ -23,6 +23,8 @@ Future<void> pumpHelp(WidgetTester tester, Map<String, dynamic> support) async {
 }
 
 void main() {
+  setUpAll(() => debugForceLanguage = 'en');
+
   testWidgets('shows answers and the configured contact buttons', (tester) async {
     final opened = <Uri>[];
     openExternalUrl = (url) async {

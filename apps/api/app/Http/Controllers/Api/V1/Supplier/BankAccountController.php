@@ -23,7 +23,7 @@ class BankAccountController extends Controller
             'bank_name' => ['required', 'string', 'max:80'],
             'account_holder' => ['required', 'string', 'max:120'],
             'account_number' => ['required', 'string', 'regex:/^[0-9]{6,20}$/'],
-        ], ['account_number.regex' => 'Enter the account number as 6 to 20 digits, without spaces or dashes.']);
+        ], ['account_number.regex' => __('Enter the account number as 6 to 20 digits, without spaces or dashes.')]);
 
         $profile = $request->user()->supplierProfile()->firstOrCreate([]);
         $profile->forceFill([

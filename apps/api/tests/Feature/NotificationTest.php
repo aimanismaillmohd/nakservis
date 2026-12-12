@@ -34,11 +34,13 @@ class NotificationTest extends TestCase
         $this->travelTo(Carbon::parse('2026-12-10 10:00', 'Asia/Kuala_Lumpur')); // Thursday
 
         $this->customer = User::factory()->customer()->create();
-        $this->customer->customerProfile()->create(['full_name' => 'Siti Aminah']);
+        $this->customer->customerProfile()->create(['full_name' => 'Siti Aminah', 'preferred_language' => 'en']);
         $this->service = Service::factory()->create(['name' => 'Chemical wash']);
         $this->area = Area::factory()->create(['name' => 'Cheras']);
         $this->supplierUser = User::factory()->supplier()->create();
-        $this->supplier = $this->supplierUser->supplierProfile()->create(['business_name' => 'Ahmad Cool', 'contact_name' => 'Ahmad']);
+        $this->supplier = $this->supplierUser->supplierProfile()->create([
+            'business_name' => 'Ahmad Cool', 'contact_name' => 'Ahmad', 'preferred_language' => 'en', // these tests read English
+        ]);
         $this->supplier->forceFill(['verification_status' => VerificationStatus::Approved, 'verified_at' => now()->subDay()])->save();
         $this->supplier->services()->attach($this->service);
         $this->supplier->areas()->attach($this->area);
@@ -133,7 +135,7 @@ class NotificationTest extends TestCase
         $this->assertNotContains('Booking cancelled', $this->titles($this->customer), 'not told about their own cancel');
 
         $applicant = User::factory()->supplier()->create();
-        $profile = $applicant->supplierProfile()->create(['business_name' => 'Bersih', 'contact_name' => 'Nurul']);
+        $profile = $applicant->supplierProfile()->create(['business_name' => 'Bersih', 'contact_name' => 'Nurul', 'preferred_language' => 'en']);
         $profile->forceFill(['verification_status' => VerificationStatus::Pending, 'submitted_at' => now()])->save();
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin)->postJson("/api/v1/admin/suppliers/{$profile->id}/reject", ['reason' => 'SSM number does not match.'])->assertOk();

@@ -10,6 +10,7 @@ import 'package:nakservis_customer/app.dart';
 /// A small in-memory stand-in for the API, following docs/api/v1.md.
 class FakeApi {
   final requests = <String>[];
+  final requestLanguages = <String?>[];
   bool profileComplete = false;
   String? fullName;
   Map<String, dynamic>? booking;
@@ -54,6 +55,7 @@ class FakeApi {
 
   late final client = MockClient((r) async {
     requests.add('${r.method} ${r.url.path}');
+    requestLanguages.add(r.headers['Accept-Language']);
     final body = r.body.isEmpty ? <String, dynamic>{} : jsonDecode(r.body) as Map<String, dynamic>;
     http.Response ok(Object b, [int s = 200]) => http.Response(jsonEncode(b), s);
 
@@ -184,6 +186,11 @@ Future<Session> pumpApp(WidgetTester tester, FakeApi fake, {String? savedToken})
 }
 
 void main() {
+  setUp(() {
+    debugForceLanguage = 'en'; // most tests read English text
+    setAppLanguage('ms');
+  });
+
   testWidgets('new customer signs up, completes profile and browses services', (tester) async {
     final fake = FakeApi();
     await pumpApp(tester, fake);
@@ -515,5 +522,31 @@ void main() {
 
     expect(find.textContaining("Can't reach NAKservis"), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  group('Bahasa Melayu', () {
+    setUp(() => debugForceLanguage = null);
+
+    testWidgets('a customer who chose Bahasa Melayu sees the app in Malay', (tester) async {
+      final fake = FakeApi()
+        ..profileComplete = true
+        ..fullName = 'Aiman Ismail';
+      await pumpApp(tester, fake, savedToken: 'saved');
+
+      expect(find.text('Hai Aiman, apa yang perlu dibaiki hari ini?'), findsOneWidget);
+      expect(find.text('Perkhidmatan'), findsOneWidget);
+      expect(fake.requestLanguages.last, 'ms', reason: 'the API answers in Malay too');
+    });
+
+    testWidgets('the welcome screen switches between Malay and English', (tester) async {
+      final fake = FakeApi();
+      await pumpApp(tester, fake);
+
+      expect(find.text('Perkhidmatan rumah daripada penyedia yang disahkan.'), findsOneWidget);
+      await tester.tap(find.text('English'));
+      await tester.pumpAndSettle();
+      expect(find.text('Home services from verified suppliers.'), findsOneWidget);
+      expect(find.text('Bahasa Melayu'), findsOneWidget);
+    });
   });
 }

@@ -101,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const NakLogo(),
                         const SizedBox(height: 2),
                         Text(
-                          firstName.isEmpty ? 'What needs fixing today?' : 'Hi $firstName, what needs fixing today?',
+                          firstName.isEmpty ? tr('What needs fixing today?') : tr('Hi {0}, what needs fixing today?', [firstName]),
                           style: text.bodyMedium?.copyWith(color: NakColors.muted),
                         ),
                       ],
@@ -118,8 +118,8 @@ class _HomeScreenState extends State<HomeScreen> {
               TextField(
                 textInputAction: TextInputAction.search,
                 onSubmitted: _search,
-                decoration: const InputDecoration(
-                  hintText: 'Search services, e.g. chemical wash',
+                decoration: InputDecoration(
+                  hintText: tr('Search services, e.g. chemical wash'),
                   prefixIcon: Icon(Icons.search),
                 ),
               ),
@@ -128,9 +128,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Your bookings', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                      child: Text(tr('Your bookings'), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                     ),
-                    TextButton(onPressed: () => _open(const BookingsScreen()), child: const Text('See all')),
+                    TextButton(onPressed: () => _open(const BookingsScreen()), child: Text(tr('See all'))),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -140,12 +140,12 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 24),
               Row(
                 children: [
-                  Expanded(child: Text('Services', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                  Expanded(child: Text(tr('Services'), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
                   TextButton(
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(builder: (_) => const ServicesScreen()),
                     ),
-                    child: const Text('See all'),
+                    child: Text(tr('See all')),
                   ),
                 ],
               ),
@@ -158,7 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     return SizedBox(
                       height: 220,
                       child: LoadError(
-                        message: e is ApiException ? e.message : 'Could not load services.',
+                        message: e is ApiException ? e.message : tr('Could not load services.'),
                         onRetry: _reload,
                       ),
                     );
@@ -168,9 +168,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   }
                   final categories = snap.data!;
                   if (categories.isEmpty) {
-                    return const Padding(
+                    return Padding(
                       padding: EdgeInsets.symmetric(vertical: 32),
-                      child: Text('No services are available yet. Please check back soon.', textAlign: TextAlign.center),
+                      child: Text(tr('No services are available yet. Please check back soon.'), textAlign: TextAlign.center),
                     );
                   }
                   return GridView.count(
@@ -205,10 +205,10 @@ class _AvatarButton extends StatelessWidget {
     final parts = (name ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     final initials = parts.take(2).map((p) => p[0].toUpperCase()).join();
     return Tooltip(
-      message: 'Account',
+      message: tr('Account'),
       child: Semantics(
         button: true,
-        label: 'Account',
+        label: tr('Account'),
         excludeSemantics: true,
         child: InkWell(
           onTap: onPressed,
@@ -270,11 +270,11 @@ class _CategoryTile extends StatelessWidget {
 class _HowItWorks extends StatelessWidget {
   const _HowItWorks();
 
-  static const _steps = [
-    ('Book', 'Tell us what you need and when.'),
-    ('Approve a quotation', 'A verified supplier sends a clear price.'),
-    ('Pay securely', 'The supplier is paid only after you confirm the job.'),
-  ];
+  static List<(String, String)> get _steps => [
+        (tr('Book'), tr('Tell us what you need and when.')),
+        (tr('Get a quotation'), tr('A verified supplier sends a clear price.')),
+        (tr('Pay in the app'), tr("FPX or Touch 'n Go, no cash. The supplier is paid only after the job is done.")),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -284,7 +284,7 @@ class _HowItWorks extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('How NAKservis! works', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            Text(tr('How NAKservis! works'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             const SizedBox(height: 12),
             for (final (i, (title, body)) in _steps.indexed)
               Padding(
