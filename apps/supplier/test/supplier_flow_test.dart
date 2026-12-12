@@ -279,8 +279,11 @@ void main() {
     expect(fake.areaIds, {'a1', 'a2', 'a4'});
     expect(find.text('3 areas: Muar, Klang, Petaling'), findsOneWidget);
 
-    // Bank account for payouts (customers pay in the app)
-    await tapVisible(tester, find.text('Bank account for payouts'));
+    // Bank account for payouts (customers pay in the app): a prompt near the top opens it
+    await tester.fling(find.byType(Scrollable).first, const Offset(0, 3000), 5000); // back to the top
+    await tester.pumpAndSettle();
+    expect(find.text('Add your bank account'), findsOneWidget);
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'Add bank account'));
     await tester.enterText(find.widgetWithText(TextFormField, 'Bank'), 'Test Bank');
     await tester.enterText(find.widgetWithText(TextFormField, 'Account number'), '1234 5678 90');
     await tapVisible(tester, find.text('Save bank account'));
@@ -290,6 +293,7 @@ void main() {
       'account_number': '1234567890',
     });
     expect(find.text('Test Bank ····7890'), findsOneWidget);
+    expect(find.text('Add your bank account'), findsNothing);
 
     // Working hours: Monday 09:00–18:00, copied to Tue–Fri
     await tapVisible(tester, find.text('Weekly working hours (optional)'));
