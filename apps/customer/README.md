@@ -19,7 +19,8 @@ Flutter app for customers. Sprint 1 screens:
 | My bookings | All bookings; open ones, finished ones not yet rated, and recent "no supplier" ones also show on Home |
 | Book again | A booking with no supplier (**Try another date**) or a cancelled one (**Book again**) reopens the form with the same service, district, address and note; only the date is chosen again |
 | Notifications | Bell on Home with an inbox: supplier found, quotation received, work started, job done, cancellations, refunds. Tapping one opens the booking |
-| Account | Profile summary, edit profile, sign out |
+| Help & support | Common questions (payment, cancelling, no supplier, suppliers, districts) and NAKservis! support by WhatsApp, phone or email once the owner sets them |
+| Account | Profile summary, edit profile, help & support, sign out |
 
 Shared code (API client, sign-in, theme, phone and code screens) lives in
 [`packages/nakservis_core`](../../packages/nakservis_core) and is reused by the Supplier app.

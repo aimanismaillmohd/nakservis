@@ -8,6 +8,7 @@ import '../supplier_api.dart';
 import 'areas_screen.dart';
 import 'past_jobs_screen.dart';
 import 'earnings_screen.dart';
+import 'help.dart';
 import 'bank_account_screen.dart';
 import 'availability_screen.dart';
 import 'invitation_screen.dart';
@@ -176,11 +177,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onSelected: (v) => switch (v) {
               'signout' => _signOut(),
               'bank' => _open(const BankAccountScreen()),
+              'help' => _open(
+                HelpScreen(
+                  catalogue: services.catalogue,
+                  faqs: supplierFaqs(payoutPercent: services.profile.profile?.payoutPercent ?? 75),
+                ),
+              ),
               _ => null,
             },
             itemBuilder: (_) => [
               if (user != null) PopupMenuItem(enabled: false, child: Text(formatMalaysianMobile(user.phone))),
               const PopupMenuItem(value: 'bank', child: Text('Bank account for payouts')),
+              const PopupMenuItem(value: 'help', child: Text('Help & support')),
               const PopupMenuItem(value: 'signout', child: Text('Sign out')),
             ],
           ),

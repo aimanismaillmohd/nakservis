@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nakservis_core/nakservis_core.dart';
 
+import '../app.dart';
 import 'bookings_screen.dart';
+import 'help.dart';
 import 'profile_screen.dart';
 
 class AccountScreen extends StatelessWidget {
@@ -55,6 +57,16 @@ class AccountScreen extends StatelessWidget {
             label: const Text('My bookings'),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const BookingsScreen()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.help_outline),
+            label: const Text('Help & support'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => HelpScreen(catalogue: AppServices.of(context).catalogue, faqs: customerFaqs),
+              ),
             ),
           ),
           const SizedBox(height: 12),

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Customer;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PaymentCallbackController;
 use App\Http\Controllers\Api\V1\Supplier;
+use App\Http\Controllers\Api\V1\SupportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('health');
@@ -22,6 +23,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         ->middleware('throttle:admin-login')->name('auth.admin.login');
 
     // Public catalogue
+    Route::get('support', SupportController::class)->name('support');
     Route::get('categories', [Catalogue\CategoryController::class, 'index'])->name('categories.index');
     Route::get('categories/{slug}', [Catalogue\CategoryController::class, 'show'])->name('categories.show');
     Route::get('services', [Catalogue\ServiceController::class, 'index'])->name('services.index');
