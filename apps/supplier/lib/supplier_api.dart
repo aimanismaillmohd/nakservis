@@ -124,6 +124,10 @@ extension SupplierBookingApi on SupplierApi {
     return list.map((e) => Booking.fromJson(e as Map<String, dynamic>)).toList();
   }
 
+  /// What NAKservis! has paid you and still owes you.
+  Future<Earnings> earnings() async =>
+      Earnings.fromJson(unwrapData(await _api.get('/supplier/earnings')) as Map<String, dynamic>);
+
   Future<Booking> job(String id) async =>
       Booking.fromJson(unwrapData(await _client.get('/supplier/jobs/$id')) as Map<String, dynamic>);
 }
@@ -168,4 +172,94 @@ class SupplierProfileStore extends ChangeNotifier {
     _error = null;
     notifyListeners();
   }
+}
+
+/// Totals over a period: jobs, what customers paid, the commission, and your share.
+class EarningsSum {
+  const EarningsSum({
+    required this.jobs,
+    required this.earnedSen,
+    required this.customersPaidSen,
+    required this.commissionSen,
+  });
+
+  factory EarningsSum.fromJson(Map<String, dynamic> json) => EarningsSum(
+    jobs: (json['jobs'] as int?) ?? 0,
+    earnedSen: (json['earned_sen'] as int?) ?? 0,
+    customersPaidSen: (json['customers_paid_sen'] as int?) ?? 0,
+    commissionSen: (json['commission_sen'] as int?) ?? 0,
+  );
+
+  final int jobs;
+  final int earnedSen;
+  final int customersPaidSen;
+  final int commissionSen;
+}
+
+/// One payout in the earnings list.
+class EarningsPayout {
+  const EarningsPayout({
+    required this.payout,
+    required this.bookingId,
+    required this.bookingReference,
+    this.serviceName,
+    this.completedAt,
+  });
+
+  factory EarningsPayout.fromJson(Map<String, dynamic> json) {
+    final booking = json['booking'] as Map<String, dynamic>;
+    return EarningsPayout(
+      payout: BookingPayout.fromJson(json),
+      bookingId: booking['id'] as String,
+      bookingReference: booking['reference'] as String,
+      serviceName: booking['service'] as String?,
+      completedAt: DateTime.tryParse(booking['completed_at'] as String? ?? '')?.toLocal(),
+    );
+  }
+
+  final BookingPayout payout;
+  final String bookingId;
+  final String bookingReference;
+  final String? serviceName;
+  final DateTime? completedAt;
+}
+
+class Earnings {
+  const Earnings({
+    required this.payoutPercent,
+    required this.totals,
+    required this.paidSen,
+    required this.dueSen,
+    required this.month,
+    required this.thisMonth,
+    required this.payouts,
+  });
+
+  factory Earnings.fromJson(Map<String, dynamic> json) {
+    final totals = json['totals'] as Map<String, dynamic>;
+    final month = json['this_month'] as Map<String, dynamic>;
+    return Earnings(
+      payoutPercent: (json['payout_percent'] as num?) ?? 75,
+      totals: EarningsSum.fromJson(totals),
+      paidSen: (totals['paid_sen'] as int?) ?? 0,
+      dueSen: (totals['due_sen'] as int?) ?? 0,
+      month: month['month'] as String,
+      thisMonth: EarningsSum.fromJson(month),
+      payouts: (json['payouts'] as List).map((e) => EarningsPayout.fromJson(e as Map<String, dynamic>)).toList(),
+    );
+  }
+
+  final num payoutPercent;
+  final EarningsSum totals;
+
+  /// Already transferred to your bank.
+  final int paidSen;
+
+  /// Still to be transferred.
+  final int dueSen;
+
+  /// `YYYY-MM`.
+  final String month;
+  final EarningsSum thisMonth;
+  final List<EarningsPayout> payouts;
 }

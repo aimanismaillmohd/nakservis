@@ -7,6 +7,7 @@ import '../app.dart';
 import '../supplier_api.dart';
 import 'areas_screen.dart';
 import 'past_jobs_screen.dart';
+import 'earnings_screen.dart';
 import 'bank_account_screen.dart';
 import 'availability_screen.dart';
 import 'invitation_screen.dart';
@@ -319,13 +320,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       job: job,
                       onTap: () => _open(JobScreen(initial: job)),
                     ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () => _open(const PastJobsScreen()),
-                      icon: const Icon(Icons.history),
-                      label: const Text('Past jobs'),
-                    ),
+                  Wrap(
+                    spacing: 4,
+                    children: [
+                      TextButton.icon(
+                        onPressed: () => _open(const PastJobsScreen()),
+                        icon: const Icon(Icons.history),
+                        label: const Text('Past jobs'),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _open(const EarningsScreen()),
+                        icon: const Icon(Icons.account_balance_wallet_outlined),
+                        label: const Text('Earnings'),
+                      ),
+                    ],
                   ),
                 ],
                 const SizedBox(height: 20),
