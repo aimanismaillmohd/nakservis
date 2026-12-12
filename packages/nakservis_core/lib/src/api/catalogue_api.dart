@@ -32,4 +32,27 @@ class CatalogueApi {
     final list = unwrapData(await _api.get('/areas')) as List;
     return list.map((e) => Area.fromJson(e as Map<String, dynamic>)).toList();
   }
+
+  /// How to reach NAKservis! support. Fields are null until the owner sets them.
+  Future<SupportInfo> support() async =>
+      SupportInfo.fromJson(unwrapData(await _api.get('/support')) as Map<String, dynamic>);
+}
+
+/// Support contact shown on the Help screen.
+class SupportInfo {
+  const SupportInfo({this.phone, this.whatsappUrl, this.email, this.hours});
+
+  factory SupportInfo.fromJson(Map<String, dynamic> json) => SupportInfo(
+        phone: json['phone'] as String?,
+        whatsappUrl: json['whatsapp_url'] as String?,
+        email: json['email'] as String?,
+        hours: json['hours'] as String?,
+      );
+
+  final String? phone;
+  final String? whatsappUrl;
+  final String? email;
+  final String? hours;
+
+  bool get isEmpty => phone == null && email == null;
 }

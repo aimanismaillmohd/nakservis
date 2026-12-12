@@ -44,6 +44,7 @@
    - The **PDPA review** of contact sharing and supplier documents.
 
 ## Decisions only you can make
+- **Support contact** for the apps' Help screen: set `SUPPORT_PHONE` (WhatsApp), `SUPPORT_EMAIL` and `SUPPORT_HOURS` in `apps/api/.env`. Until then the screen says support details are coming.
 - Which **SMS provider** sends login codes (until then codes appear only in `apps/api/storage/logs/laravel.log`, search `[OTP]`).
 - Can one phone number be **both** customer and supplier? (Now: no.)
 - Supplier **documents** (MyKad, SSM certificate) need a PDPA review before collecting them.
