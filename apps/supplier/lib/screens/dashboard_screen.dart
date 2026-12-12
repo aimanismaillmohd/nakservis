@@ -151,9 +151,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
           PopupMenuButton<String>(
             tooltip: 'Menu',
             iconColor: Colors.white,
-            onSelected: (v) => v == 'signout' ? _signOut() : null,
+            onSelected: (v) => switch (v) {
+              'signout' => _signOut(),
+              'bank' => _open(const BankAccountScreen()),
+              _ => null,
+            },
             itemBuilder: (_) => [
               if (user != null) PopupMenuItem(enabled: false, child: Text(formatMalaysianMobile(user.phone))),
+              const PopupMenuItem(value: 'bank', child: Text('Bank account for payouts')),
               const PopupMenuItem(value: 'signout', child: Text('Sign out')),
             ],
           ),
@@ -210,9 +215,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                 ],
-                if (approved && !bankDone) ...[
+                if (!bankDone) ...[
                   const SizedBox(height: 12),
-                  const ErrorNotice('Add your bank account below so NAKservis! can pay you for completed jobs.'),
+                  Card(
+                    color: NakColors.amberTint,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'Add your bank account',
+                            style: TextStyle(color: NakColors.amberText, fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            "Customers pay in the app by FPX or Touch 'n Go. NAKservis! transfers your earnings to "
+                            'this account. It is needed to submit your profile.',
+                            style: TextStyle(color: NakColors.amberText, height: 1.45),
+                          ),
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: FilledButton.icon(
+                              onPressed: () => _open(const BankAccountScreen()),
+                              icon: const Icon(Icons.account_balance_outlined),
+                              label: const Text('Add bank account'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
                 if (approved && areaCount == 0) ...[
                   const SizedBox(height: 12),
