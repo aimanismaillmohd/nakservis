@@ -17,6 +17,7 @@ Flutter app for customers. Sprint 1 screens:
 | Quotation | Lines and total from the supplier; **Pay** in the app by FPX online banking or Touch 'n Go eWallet (paying approves it), or **Decline** (with reason). No cash |
 | Job done | Payment receipt (NAKservis! pays the supplier), then a 1–5 star rating with comment |
 | My bookings | All bookings; open ones (and finished ones not yet rated) also show on Home |
+| Notifications | Bell on Home with an inbox: supplier found, quotation received, work started, job done, cancellations, refunds. Tapping one opens the booking |
 | Account | Profile summary, edit profile, sign out |
 
 Shared code (API client, sign-in, theme, phone and code screens) lives in
@@ -50,4 +51,4 @@ customer's search, and the offline launch screen, against a fake API.
 
 ## Not in Sprint 1
 - App text is English only; the language choice is saved for SMS and notifications. Full Bahasa Melayu text comes later.
-- Real FPX / Touch 'n Go payments need a payment gateway account; until then a local **test payment page** opens. Push notifications (needs Firebase).
+- Real FPX / Touch 'n Go payments need a payment gateway account; until then a local **test payment page** opens. Push notifications to the phone while the app is closed (needs Firebase).

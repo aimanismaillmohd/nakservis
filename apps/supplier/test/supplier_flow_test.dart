@@ -107,6 +107,31 @@ class FakeApi {
         return ok({'data': slots});
       case 'GET /areas':
         return ok({'data': areas});
+      case 'GET /supplier/earnings':
+        final done = jobs.where((j) => j['payout'] != null).toList();
+        final due = done.fold<int>(0, (n, j) => n + ((j['payout'] as Map)['net_sen'] as int));
+        return ok({
+          'data': {
+            'payout_percent': 75,
+            'totals': {
+              'jobs': done.length,
+              'earned_sen': due,
+              'customers_paid_sen': due,
+              'commission_sen': 0,
+              'paid_sen': 0,
+              'due_sen': due,
+            },
+            'this_month': {'month': '2026-12', 'jobs': done.length, 'earned_sen': due, 'customers_paid_sen': due, 'commission_sen': 0},
+            'payouts': [
+              for (final j in done)
+                {
+                  ...(j['payout'] as Map<String, dynamic>),
+                  'id': 'po1',
+                  'booking': {'id': j['id'], 'reference': j['reference'], 'service': (j['service'] as Map)['name']},
+                },
+            ],
+          },
+        });
       case 'PUT /supplier/bank-account':
         lastBankBody = body;
         final number = body['account_number'] as String;
@@ -480,6 +505,17 @@ void main() {
     expect(find.textContaining('No open jobs'), findsOneWidget);
     await tapVisible(tester, find.text('Past jobs'));
     expect(find.textContaining('RM 320.50 to be paid'), findsOneWidget);
+
+    // Earnings: due now, nothing paid yet
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Earnings'));
+    expect(find.text('Paid to your bank'), findsOneWidget);
+    expect(find.text('RM 0.00'), findsOneWidget);
+    expect(find.text('Payouts (1)'), findsOneWidget);
+    expect(find.text('Chemical wash · NKS-7K3F9Q'), findsOneWidget);
+    expect(find.textContaining('Due by Tue, 15 Dec 2026'), findsOneWidget);
+    expect(find.textContaining('You receive 75% of what each customer pays'), findsOneWidget);
   });
 
   group('dayProblem', () {

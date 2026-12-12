@@ -76,6 +76,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::post('jobs/{booking}/complete', [Supplier\JobController::class, 'complete'])->name('jobs.complete');
             Route::get('bank-account', [Supplier\BankAccountController::class, 'show'])->name('bank.show');
             Route::put('bank-account', [Supplier\BankAccountController::class, 'update'])->name('bank.update');
+            Route::get('earnings', Supplier\EarningsController::class)->name('earnings');
         });
 
         Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
