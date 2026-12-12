@@ -73,11 +73,13 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Send ${formatRinggit(_total)} to the customer?'),
-        content: const Text('The customer approves or declines it in their app. You can start the job once approved.'),
+        title: Text(tr('Send {0} to the customer?', [formatRinggit(_total)])),
+        content: Text(
+          tr('The customer pays for it or declines it in their app. You can start the job once it is paid.'),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Send')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Back'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Send'))),
         ],
       ),
     );
@@ -104,7 +106,7 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Quotation')),
+      appBar: AppBar(title: Text(tr('Quotation'))),
       body: Form(
         key: _form,
         onChanged: () => setState(() {}),
@@ -112,7 +114,7 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
             Text(
-              'List each part of the work. The customer sees every line and the total.',
+              tr('List each part of the work. The customer sees every line and the total.'),
               style: const TextStyle(color: NakColors.muted, height: 1.45),
             ),
             const SizedBox(height: 12),
@@ -126,11 +128,11 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text('Item ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                            child: Text(tr('Item {0}', [i + 1]), style: const TextStyle(fontWeight: FontWeight.w700)),
                           ),
                           if (_lines.length > 1)
                             IconButton(
-                              tooltip: 'Remove item ${i + 1}',
+                              tooltip: tr('Remove item {0}', [i + 1]),
                               icon: const Icon(Icons.delete_outline),
                               onPressed: () => setState(() => _lines.removeAt(i).dispose()),
                             ),
@@ -139,8 +141,8 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
                       TextFormField(
                         controller: line.description,
                         maxLength: 200,
-                        decoration: const InputDecoration(labelText: 'Description', counterText: ''),
-                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Describe this item.' : null,
+                        decoration: InputDecoration(labelText: tr('Description'), counterText: ''),
+                        validator: (v) => (v == null || v.trim().isEmpty) ? tr('Describe this item.') : null,
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -151,7 +153,7 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
                             child: TextFormField(
                               controller: line.quantity,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(labelText: 'Qty'),
+                              decoration: InputDecoration(labelText: tr('Qty')),
                               validator: (v) {
                                 final n = int.tryParse(v?.trim() ?? '');
                                 return (n == null || n < 1 || n > 999) ? '1–999' : null;
@@ -163,8 +165,8 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
                             child: TextFormField(
                               controller: line.price,
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              decoration: const InputDecoration(labelText: 'Price each (RM)', prefixText: 'RM '),
-                              validator: (v) => parseRinggit(v ?? '') == null ? 'e.g. 120 or 120.50' : null,
+                              decoration: InputDecoration(labelText: tr('Price each (RM)'), prefixText: 'RM '),
+                              validator: (v) => parseRinggit(v ?? '') == null ? tr('e.g. 120 or 120.50') : null,
                             ),
                           ),
                         ],
@@ -179,7 +181,7 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
                 child: TextButton.icon(
                   onPressed: () => setState(() => _lines.add(_Line())),
                   icon: const Icon(Icons.add),
-                  label: const Text('Add item'),
+                  label: Text(tr('Add item')),
                 ),
               ),
             const SizedBox(height: 8),
@@ -188,7 +190,7 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
               maxLength: 1000,
               maxLines: 3,
               minLines: 1,
-              decoration: const InputDecoration(labelText: 'Note for the customer (optional)'),
+              decoration: InputDecoration(labelText: tr('Note for the customer (optional)')),
             ),
           ],
         ),
@@ -206,8 +208,8 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
               if (_error != null) ...[ErrorNotice(_error!), const SizedBox(height: 10)],
               Row(
                 children: [
-                  const Expanded(
-                    child: Text('Total', style: TextStyle(fontWeight: FontWeight.w800)),
+                  Expanded(
+                    child: Text(tr('Total'), style: TextStyle(fontWeight: FontWeight.w800)),
                   ),
                   Text(formatRinggit(_total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
                 ],
@@ -217,14 +219,16 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: Text(
-                    'You receive ${formatRinggit(_total - (_total * (100 - _payoutPercent) / 100).round())} (${_payoutPercent.toStringAsFixed(0)}%) '
-                    'after the job is done',
+                    tr('You receive {0} ({1}%) after the job is done', [
+                      formatRinggit(_total - (_total * (100 - _payoutPercent) / 100).round()),
+                      _payoutPercent.toStringAsFixed(0),
+                    ]),
                     style: const TextStyle(color: NakColors.muted, fontSize: 12),
                   ),
                 ),
               ],
               const SizedBox(height: 10),
-              PrimaryButton(label: 'Send quotation', loading: _sending, onPressed: _send),
+              PrimaryButton(label: tr('Send quotation'), loading: _sending, onPressed: _send),
             ],
           ),
         ),

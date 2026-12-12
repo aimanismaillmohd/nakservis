@@ -13,11 +13,11 @@ class AccountScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text('You can sign in again with your mobile number.'),
+        title: Text(tr('Sign out?')),
+        content: Text(tr('You can sign in again with your mobile number.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Sign out'))),
         ],
       ),
     );
@@ -31,30 +31,30 @@ class AccountScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = SessionScope.of(context).user;
     final profile = user?.customerProfile;
-    final language = profile?.preferredLanguage == 'en' ? 'English' : 'Bahasa Melayu';
+    final language = profile?.preferredLanguage == 'en' ? tr('English') : tr('Bahasa Melayu');
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Account')),
+      appBar: AppBar(title: Text(tr('Account'))),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Card(
             child: Column(
               children: [
-                _Row(label: 'Name', value: profile?.fullName ?? user?.name ?? '—'),
+                _Row(label: tr('Name'), value: profile?.fullName ?? user?.name ?? '—'),
                 const Divider(),
-                _Row(label: 'Mobile number', value: user == null ? '—' : formatMalaysianMobile(user.phone)),
+                _Row(label: tr('Mobile number'), value: user == null ? '—' : formatMalaysianMobile(user.phone)),
                 const Divider(),
-                _Row(label: 'Email', value: (profile?.email?.isNotEmpty ?? false) ? profile!.email! : 'Not set'),
+                _Row(label: tr('Email'), value: (profile?.email?.isNotEmpty ?? false) ? profile!.email! : tr('Not set')),
                 const Divider(),
-                _Row(label: 'Language', value: language),
+                _Row(label: tr('Language'), value: language),
               ],
             ),
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
             icon: const Icon(Icons.receipt_long_outlined),
-            label: const Text('My bookings'),
+            label: Text(tr('My bookings')),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const BookingsScreen()),
             ),
@@ -62,7 +62,7 @@ class AccountScreen extends StatelessWidget {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             icon: const Icon(Icons.help_outline),
-            label: const Text('Help & support'),
+            label: Text(tr('Help & support')),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => HelpScreen(catalogue: AppServices.of(context).catalogue, faqs: customerFaqs),
@@ -72,7 +72,7 @@ class AccountScreen extends StatelessWidget {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             icon: const Icon(Icons.edit_outlined),
-            label: const Text('Edit profile'),
+            label: Text(tr('Edit profile')),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
             ),
@@ -80,7 +80,7 @@ class AccountScreen extends StatelessWidget {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             icon: const Icon(Icons.logout),
-            label: const Text('Sign out'),
+            label: Text(tr('Sign out')),
             style: OutlinedButton.styleFrom(
               foregroundColor: NakColors.error,
               side: const BorderSide(color: NakColors.error),

@@ -19,22 +19,22 @@ class _PastJobsScreenState extends State<PastJobsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Past jobs')),
+      appBar: AppBar(title: Text(tr('Past jobs'))),
       body: FutureBuilder<List<Booking>>(
         future: _future,
         builder: (context, snap) {
           if (snap.hasError) {
             final e = snap.error;
             return LoadError(
-              message: e is ApiException ? e.message : 'Could not load your jobs.',
+              message: e is ApiException ? e.message : tr('Could not load your jobs.'),
               onRetry: () => setState(() => _future = AppServices.of(context).supplier.jobs(past: true)),
             );
           }
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final jobs = snap.data!;
           if (jobs.isEmpty) {
-            return const Center(
-              child: Text('No past jobs yet.', style: TextStyle(color: NakColors.muted)),
+            return Center(
+              child: Text(tr('No past jobs yet.'), style: TextStyle(color: NakColors.muted)),
             );
           }
           return ListView.separated(
@@ -51,7 +51,7 @@ class _PastJobsScreenState extends State<PastJobsScreen> {
                     [
                       formatDay(b.preferredDate),
                       if (b.payout != null)
-                        '${formatRinggit(b.payout!.netSen)} ${b.payout!.isPaid ? 'paid to you' : 'to be paid'}'
+                        '${formatRinggit(b.payout!.netSen)} ${b.payout!.isPaid ? tr('paid to you') : tr('to be paid')}'
                       else if (b.finalAmountSen != null)
                         formatRinggit(b.finalAmountSen!),
                       b.reference,

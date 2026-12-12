@@ -46,7 +46,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Services')),
+      appBar: AppBar(title: Text(tr('Services'))),
       body: Column(
         children: [
           Padding(
@@ -59,7 +59,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
               onSubmitted: (_) => _reload(),
               maxLength: 100,
               decoration: InputDecoration(
-                hintText: 'Search services',
+                hintText: tr('Search services'),
                 counterText: '',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: ListenableBuilder(
@@ -67,7 +67,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   builder: (context, _) => _query.text.isEmpty
                       ? const SizedBox.shrink()
                       : IconButton(
-                          tooltip: 'Clear search',
+                          tooltip: tr('Clear search'),
                           icon: const Icon(Icons.close),
                           onPressed: () {
                             _query.clear();
@@ -84,7 +84,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
               builder: (context, snap) {
                 if (snap.hasError) {
                   final e = snap.error;
-                  return LoadError(message: e is ApiException ? e.message : 'Could not load services.', onRetry: _reload);
+                  return LoadError(message: e is ApiException ? e.message : tr('Could not load services.'), onRetry: _reload);
                 }
                 if (snap.connectionState != ConnectionState.done) {
                   return const Center(child: CircularProgressIndicator());
@@ -95,8 +95,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     padding: const EdgeInsets.all(24),
                     child: Text(
                       _query.text.trim().isEmpty
-                          ? 'No services are available yet.'
-                          : 'No services match "${_query.text.trim()}". Try another word.',
+                          ? tr('No services are available yet.')
+                          : tr('No services match "{0}". Try another word.', [_query.text.trim()]),
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: NakColors.body),
                     ),

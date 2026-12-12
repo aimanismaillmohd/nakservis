@@ -48,24 +48,24 @@ class BookingController extends Controller
             ],
             'notes' => ['nullable', 'string', 'max:1000'],
         ], [
-            'service_id.in' => 'This service is not available.',
+            'service_id.in' => __('This service is not available.'),
         ]);
 
         $area = Area::findOrFail($data['area_id']);
         if (! $area->is_open) {
             throw ValidationException::withMessages([
-                'area_id' => "NAKservis! is coming soon to {$area->name}. We are not taking bookings there yet.",
+                'area_id' => __('NAKservis! is coming soon to :area. We are not taking bookings there yet.', ['area' => $area->name]),
             ]);
         }
 
         $user = $request->user();
         if (blank($user->customerProfile?->full_name)) {
-            return response()->json(['message' => 'Add your name to your profile before booking.'], 409);
+            return response()->json(['message' => __('Add your name to your profile before booking.')], 409);
         }
         $open = Booking::where('customer_id', $user->id)->where('status', BookingStatus::Matching)->count();
         if ($open >= config('booking.max_open_per_customer')) {
             return response()->json([
-                'message' => 'You already have '.$open.' bookings waiting for a supplier. Please wait for those first.',
+                'message' => __('You already have :count bookings waiting for a supplier. Please wait for those first.', ['count' => $open]),
             ], 409);
         }
 

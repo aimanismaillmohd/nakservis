@@ -52,7 +52,7 @@
 - **Contact sharing (PDPA):** after a supplier accepts, customer and supplier see each other's phone number, and the supplier sees the address. Confirm this in the PDPA review.
 - Payment gateway (in-app payment is built, with 25 % commission; it runs on a test page until then).
 - Which districts to **open next** (admin Areas page; each shows how many approved suppliers cover it). The Sabah and Sarawak district lists should be checked against the current gazettes.
-- Bahasa Melayu text for the apps: who writes the translations? (The app is English for now; the language choice is saved.)
+- **Bahasa Melayu** is built (default language, English switch; ADR 0010). A native speaker should review the draft text before launch.
 - To try the apps on a real iPhone/Android simulator you need **Xcode** (App Store, ~15 GB) or **Android Studio**. The browser preview works without them.
 - Optional: install VS Code with `brew install --cask visual-studio-code`.
 

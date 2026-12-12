@@ -30,24 +30,24 @@ class _BookingsScreenState extends State<BookingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('My bookings')),
+      appBar: AppBar(title: Text(tr('My bookings'))),
       body: FutureBuilder<List<Booking>>(
         future: _future,
         builder: (context, snap) {
           if (snap.hasError) {
             final e = snap.error;
-            return LoadError(message: e is ApiException ? e.message : 'Could not load bookings.', onRetry: _reload);
+            return LoadError(message: e is ApiException ? e.message : tr('Could not load bookings.'), onRetry: _reload);
           }
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
           final bookings = snap.data!;
           return RefreshIndicator(
             onRefresh: _reload,
             child: bookings.isEmpty
-                ? ListView(children: const [
+                ? ListView(children: [
                     Padding(
                       padding: EdgeInsets.all(32),
                       child: Text(
-                        'No bookings yet. Choose a service on the home screen to book.',
+                        tr('No bookings yet. Choose a service on the home screen to book.'),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: NakColors.body),
                       ),

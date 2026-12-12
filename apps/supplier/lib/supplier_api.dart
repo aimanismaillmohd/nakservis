@@ -24,6 +24,11 @@ class SupplierApi {
     return BankAccount.fromJson(unwrapData(json) as Map<String, dynamic>);
   }
 
+  /// Saves the app language (`ms` or `en`); notifications use it too.
+  Future<SupplierProfile> setLanguage(String language) async => SupplierProfile.fromJson(
+    unwrapData(await _api.put('/supplier/profile', {'preferred_language': language})) as Map<String, dynamic>,
+  );
+
   Future<SupplierProfile> updateProfile({
     required String businessName,
     required String businessType,

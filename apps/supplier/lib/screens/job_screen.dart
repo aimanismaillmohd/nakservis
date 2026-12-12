@@ -52,7 +52,7 @@ class _JobScreenState extends State<JobScreen> {
       setState(() => _job = updated);
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text('Quotation sent to the customer')));
+        ..showSnackBar(SnackBar(content: Text(tr('Quotation sent to the customer'))));
     }
   }
 
@@ -68,7 +68,7 @@ class _JobScreenState extends State<JobScreen> {
         title: Text(title),
         content: Text(body),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Back'))),
           TextButton(onPressed: () => Navigator.pop(context, true), child: Text(confirm)),
         ],
       ),
@@ -115,8 +115,8 @@ class _JobScreenState extends State<JobScreen> {
                 margin: const EdgeInsets.only(bottom: 14),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: NakColors.primaryTint, borderRadius: BorderRadius.circular(12)),
-                child: const Text(
-                  'Booking accepted. The customer can now see your business name, phone number and visit time.',
+                child: Text(
+                  tr('Booking accepted. The customer can now see your business name, phone number and visit time.'),
                   style: TextStyle(color: NakColors.primaryDark, height: 1.45),
                 ),
               ),
@@ -126,8 +126,9 @@ class _JobScreenState extends State<JobScreen> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: NakColors.errorTint, borderRadius: BorderRadius.circular(12)),
                 child: Text(
-                  'This booking was cancelled${b.cancelledBy == 'admin' ? ' by NAKservis' : ' by the customer'}. '
-                  'Please do not visit.',
+                  tr('This booking was cancelled{0}. Please do not visit.', [
+                    b.cancelledBy == 'admin' ? tr(' by NAKservis') : tr(' by the customer'),
+                  ]),
                   style: const TextStyle(color: Color(0xFF912018), height: 1.45),
                 ),
               ),
@@ -141,7 +142,7 @@ class _JobScreenState extends State<JobScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            b.service?.name ?? 'Service',
+                            b.service?.name ?? tr('Service'),
                             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                           ),
                         ),
@@ -150,12 +151,12 @@ class _JobScreenState extends State<JobScreen> {
                     ),
                     const SizedBox(height: 10),
                     _Row(
-                      'When',
+                      tr('When'),
                       [formatDay(b.preferredDate), if (b.visitTime != null) formatTime(b.visitTime!)].join(', '),
                     ),
-                    if (b.address != null && !cancelled) _Row('Address', b.address!),
-                    if (b.area != null) _Row('Area', b.area!.label),
-                    if (b.notes != null) _Row('Customer note', b.notes!),
+                    if (b.address != null && !cancelled) _Row(tr('Address'), b.address!),
+                    if (b.area != null) _Row(tr('Area'), b.area!.label),
+                    if (b.notes != null) _Row(tr('Customer note'), b.notes!),
                   ],
                 ),
               ),
@@ -168,7 +169,7 @@ class _JobScreenState extends State<JobScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Customer', style: TextStyle(color: NakColors.muted, fontSize: 13)),
+                      Text(tr('Customer'), style: TextStyle(color: NakColors.muted, fontSize: 13)),
                       const SizedBox(height: 4),
                       Text(b.customer!.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                       if (b.customer!.phone != null) PhoneLink(b.customer!.phone!),
@@ -187,12 +188,12 @@ class _JobScreenState extends State<JobScreen> {
             if (b.status == BookingStatus.accepted && b.approvedQuotation != null) ...[
               const SizedBox(height: 16),
               PrimaryButton(
-                label: 'Start job',
+                label: tr('Start job'),
                 loading: _busy,
                 onPressed: () => _step(
-                  title: 'Start the job now?',
-                  body: 'The customer has paid in the app and will see that work has started.',
-                  confirm: 'Start job',
+                  title: tr('Start the job now?'),
+                  body: tr('The customer has paid in the app and will see that work has started.'),
+                  confirm: tr('Start job'),
                   action: (api) => api.startJob(b.id),
                 ),
               ),
@@ -200,14 +201,15 @@ class _JobScreenState extends State<JobScreen> {
             if (b.status == BookingStatus.inProgress) ...[
               const SizedBox(height: 16),
               PrimaryButton(
-                label: 'Mark job as done',
+                label: tr('Mark job as done'),
                 loading: _busy,
                 onPressed: () => _step(
-                  title: 'Is the job done?',
-                  body:
-                      'The customer has already paid ${formatRinggit(b.payment?.amountSen ?? 0)} in the app. '
-                      'NAKservis! will transfer your earnings to your bank account, and the customer is asked to rate your work.',
-                  confirm: 'Job is done',
+                  title: tr('Is the job done?'),
+                  body: tr(
+                    'The customer has already paid {0} in the app. NAKservis! will transfer your earnings to your bank account, and the customer is asked to rate your work.',
+                    [formatRinggit(b.payment?.amountSen ?? 0)],
+                  ),
+                  confirm: tr('Job is done'),
                   action: (api) => api.completeJob(b.id),
                 ),
               ),
@@ -259,10 +261,10 @@ class _QuotationCard extends StatelessWidget {
     final canWrite = job.status == BookingStatus.accepted && approved == null;
 
     final (String status, Color color) = approved != null
-        ? ('Paid by the customer: you can start', NakColors.primaryDark)
+        ? (tr('Paid by the customer: you can start'), NakColors.primaryDark)
         : pending != null
-        ? (job.isPaying ? 'The customer is paying now' : 'Waiting for the customer to pay', NakColors.amberText)
-        : ('Not sent yet', NakColors.muted);
+        ? (job.isPaying ? tr('The customer is paying now') : tr('Waiting for the customer to pay'), NakColors.amberText)
+        : (tr('Not sent yet'), NakColors.muted);
 
     return Card(
       child: Padding(
@@ -270,7 +272,7 @@ class _QuotationCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Quotation', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            Text(tr('Quotation'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
             Text(
               status,
@@ -282,11 +284,16 @@ class _QuotationCard extends StatelessWidget {
             else
               Text(
                 declined != null
-                    ? 'The customer declined your quotation of ${formatRinggit(declined.totalSen)}'
-                          '${declined.declineReason == null ? '.' : ': "${declined.declineReason}".'} '
-                          'You can send a new one, or call them to agree a price.'
-                    : 'Check the job, then send the customer your price. They pay for it in the app; '
-                          'start work only after it shows as paid.',
+                    ? tr(
+                        'The customer declined your quotation of {0}{1} You can send a new one, or call them to agree a price.',
+                        [
+                          formatRinggit(declined.totalSen),
+                          declined.declineReason == null ? '.' : ': "${declined.declineReason}".',
+                        ],
+                      )
+                    : tr(
+                        'Check the job, then send the customer your price. They pay for it in the app; start work only after it shows as paid.',
+                      ),
                 style: const TextStyle(color: NakColors.body, height: 1.45),
               ),
             if (canWrite) ...[
@@ -294,7 +301,7 @@ class _QuotationCard extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: busy ? null : onWrite,
                 icon: const Icon(Icons.request_quote_outlined),
-                label: Text(pending != null ? 'Send a revised quotation' : 'Write quotation'),
+                label: Text(pending != null ? tr('Send a revised quotation') : tr('Write quotation')),
               ),
             ],
           ],
@@ -316,17 +323,21 @@ class _DoneCard extends StatelessWidget {
     final paid = formatRinggit(job.finalAmountSen ?? 0);
     final String body;
     if (payout == null) {
-      body = 'The customer paid $paid in the app.';
+      body = tr('The customer paid {0} in the app.', [paid]);
     } else if (payout.isPaid) {
-      body =
-          'The customer paid $paid in the app. NAKservis! transferred ${formatRinggit(payout.netSen)} to your bank'
-          '${payout.paidAt == null ? '' : ' on ${formatDay(toYmd(payout.paidAt!))}'}'
-          '${payout.reference == null ? '' : ' (ref ${payout.reference})'}.';
+      body = tr('The customer paid {0} in the app. NAKservis! transferred {1} to your bank{2}{3}.', [
+        paid,
+        formatRinggit(payout.netSen),
+        payout.paidAt == null ? '' : ' on ${formatDay(toYmd(payout.paidAt!))}',
+        payout.reference == null ? '' : tr(' (ref {0})', [payout.reference]),
+      ]);
     } else {
-      body =
-          'The customer paid $paid in the app. NAKservis! will transfer ${formatRinggit(payout.netSen)} to your bank'
-          '${payout.commissionSen > 0 ? ' (after ${formatRinggit(payout.commissionSen)} commission)' : ''}'
-          '${payout.dueBy == null ? '' : ' by ${formatDay(payout.dueBy!)}'}.';
+      body = tr('The customer paid {0} in the app. NAKservis! will transfer {1} to your bank{2}{3}.', [
+        paid,
+        formatRinggit(payout.netSen),
+        payout.commissionSen > 0 ? tr(' (after {0} commission)', [formatRinggit(payout.commissionSen)]) : '',
+        payout.dueBy == null ? '' : ' by ${formatDay(payout.dueBy!)}',
+      ]);
     }
     return Container(
       padding: const EdgeInsets.all(16),
@@ -334,8 +345,8 @@ class _DoneCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Job done',
+          Text(
+            tr('Job done'),
             style: TextStyle(color: NakColors.primaryDark, fontWeight: FontWeight.w800, fontSize: 16),
           ),
           const SizedBox(height: 4),
@@ -343,7 +354,7 @@ class _DoneCard extends StatelessWidget {
           if (review != null) ...[
             const SizedBox(height: 12),
             Semantics(
-              label: 'Customer rated ${review.rating} out of 5 stars',
+              label: tr('Customer rated {0} out of 5 stars', [review.rating]),
               child: ExcludeSemantics(
                 child: Row(
                   children: [

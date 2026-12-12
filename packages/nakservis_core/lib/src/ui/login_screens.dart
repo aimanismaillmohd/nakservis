@@ -8,12 +8,14 @@ import '../api/models.dart';
 import '../phone.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import '../i18n.dart';
 
 /// Step 1 of sign-in: enter a Malaysian mobile number.
 class PhoneLoginScreen extends StatefulWidget {
-  const PhoneLoginScreen({super.key, this.title = 'Sign in', this.intro});
+  const PhoneLoginScreen({super.key, this.title, this.intro});
 
-  final String title;
+  /// Defaults to "Sign in".
+  final String? title;
 
   /// Text under the heading, for example who this app is for.
   final String? intro;
@@ -37,7 +39,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
   Future<void> _submit() async {
     final phone = normalizeMalaysianMobile(_controller.text);
     setState(() {
-      _fieldError = phone == null ? 'Enter a valid Malaysian mobile number, for example 012-345 6789.' : null;
+      _fieldError = phone == null ? tr('Enter a valid Malaysian mobile number, for example 012-345 6789.') : null;
       _error = null;
     });
     if (phone == null) return;
@@ -72,15 +74,15 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(title: Text(widget.title ?? tr('Sign in'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text('Your mobile number', style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            Text(tr('Your mobile number'), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Text(
-              widget.intro ?? "We'll send a 6-digit code by SMS. No password needed.",
+              widget.intro ?? tr("We'll send a 6-digit code by SMS. No password needed."),
               style: text.bodyMedium?.copyWith(color: NakColors.muted, height: 1.45),
             ),
             const SizedBox(height: 24),
@@ -93,7 +95,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
               decoration: InputDecoration(
-                labelText: 'Mobile number',
+                labelText: tr('Mobile number'),
                 hintText: '012-345 6789',
                 prefixIcon: const Icon(Icons.phone_iphone),
                 errorText: _fieldError,
@@ -102,10 +104,10 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
             ),
             if (_error != null) ...[const SizedBox(height: 16), ErrorNotice(_error!)],
             const SizedBox(height: 24),
-            PrimaryButton(label: 'Send code', loading: _sending, onPressed: _submit),
+            PrimaryButton(label: tr('Send code'), loading: _sending, onPressed: _submit),
             const SizedBox(height: 16),
             Text(
-              'By continuing you agree to receive an SMS for verification. Standard SMS rates may apply.',
+              tr('By continuing you agree to receive an SMS for verification. Standard SMS rates may apply.'),
               textAlign: TextAlign.center,
               style: text.bodySmall?.copyWith(color: NakColors.muted),
             ),
@@ -163,7 +165,7 @@ class _OtpScreenState extends State<OtpScreen> {
   Future<void> _verify() async {
     final code = _controller.text.trim();
     if (code.length != 6) {
-      setState(() => _fieldError = 'Enter the 6-digit code.');
+      setState(() => _fieldError = tr('Enter the 6-digit code.'));
       return;
     }
     setState(() {
@@ -198,7 +200,7 @@ class _OtpScreenState extends State<OtpScreen> {
       final result = await SessionScope.read(context).requestOtp(widget.phone);
       if (!mounted) return;
       _controller.clear();
-      setState(() => _notice = 'A new code is on its way.');
+      setState(() => _notice = tr('A new code is on its way.'));
       _startCountdown(result.resendIn);
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -213,20 +215,20 @@ class _OtpScreenState extends State<OtpScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Verify number')),
+      appBar: AppBar(title: Text(tr('Verify number'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text('Enter the code', style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            Text(tr('Enter the code'), style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Text.rich(
-              TextSpan(text: 'We sent a 6-digit code to ', children: [
+              TextSpan(text: tr('We sent a 6-digit code to '), children: [
                 TextSpan(
                   text: formatMalaysianMobile(widget.phone),
                   style: const TextStyle(fontWeight: FontWeight.w700, color: NakColors.navy),
                 ),
-                const TextSpan(text: '. It expires in 5 minutes.'),
+                TextSpan(text: tr('. It expires in 5 minutes.')),
               ]),
               style: text.bodyMedium?.copyWith(color: NakColors.muted, height: 1.45),
             ),
@@ -243,7 +245,7 @@ class _OtpScreenState extends State<OtpScreen> {
                 if (v.length == 6 && !_verifying) _verify();
               },
               decoration: InputDecoration(
-                labelText: '6-digit code',
+                labelText: tr('6-digit code'),
                 counterText: '',
                 errorText: _fieldError,
               ),
@@ -254,17 +256,17 @@ class _OtpScreenState extends State<OtpScreen> {
               Text(_notice!, style: const TextStyle(color: NakColors.primaryDark, fontWeight: FontWeight.w600)),
             ],
             const SizedBox(height: 24),
-            PrimaryButton(label: 'Verify', loading: _verifying, onPressed: _verify),
+            PrimaryButton(label: tr('Verify'), loading: _verifying, onPressed: _verify),
             const SizedBox(height: 8),
             TextButton(
               onPressed: (_resendIn > 0 || _resending) ? null : _resend,
               style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-              child: Text(_resendIn > 0 ? 'Resend code in ${_resendIn}s' : 'Resend code'),
+              child: Text(_resendIn > 0 ? tr('Resend code in {0}s', [_resendIn]) : tr('Resend code')),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-              child: const Text('Use a different number'),
+              child: Text(tr('Use a different number')),
             ),
           ],
         ),

@@ -7,6 +7,7 @@ import '../phone.dart';
 import '../auth/session.dart';
 import '../format.dart';
 import 'theme.dart';
+import '../i18n.dart';
 
 /// Makes the [Session] available to every screen below it.
 class SessionScope extends InheritedNotifier<Session> {
@@ -114,7 +115,7 @@ class LoadError extends StatelessWidget {
             OutlinedButton(
               style: OutlinedButton.styleFrom(minimumSize: const Size(160, 48)),
               onPressed: onRetry,
-              child: const Text('Try again'),
+              child: Text(tr('Try again')),
             ),
           ],
         ),
@@ -153,8 +154,8 @@ class ComingSoonLabel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
           color: NakColors.background, borderRadius: BorderRadius.circular(8)),
-      child: const Text(
-        'Coming soon',
+      child: Text(
+        tr('Coming soon'),
         style: TextStyle(
             color: NakColors.muted, fontSize: 12, fontWeight: FontWeight.w700),
       ),
@@ -171,12 +172,12 @@ class BookingStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, bg, fg) = switch (status) {
-      BookingStatus.matching => ('Finding a supplier', NakColors.amberTint, NakColors.amberText),
-      BookingStatus.accepted => ('Confirmed', NakColors.primaryTint, NakColors.primaryDark),
-      BookingStatus.inProgress => ('Job in progress', const Color(0xFFEAF0F6), const Color(0xFF1F3A52)),
-      BookingStatus.completed => ('Completed', NakColors.primaryTint, NakColors.primaryDark),
-      BookingStatus.noSupplier => ('No supplier found', NakColors.errorTint, const Color(0xFF912018)),
-      BookingStatus.cancelled => ('Cancelled', NakColors.background, NakColors.muted),
+      BookingStatus.matching => (tr('Finding a supplier'), NakColors.amberTint, NakColors.amberText),
+      BookingStatus.accepted => (tr('Confirmed'), NakColors.primaryTint, NakColors.primaryDark),
+      BookingStatus.inProgress => (tr('Job in progress'), const Color(0xFFEAF0F6), const Color(0xFF1F3A52)),
+      BookingStatus.completed => (tr('Completed'), NakColors.primaryTint, NakColors.primaryDark),
+      BookingStatus.noSupplier => (tr('No supplier found'), NakColors.errorTint, const Color(0xFF912018)),
+      BookingStatus.cancelled => (tr('Cancelled'), NakColors.background, NakColors.muted),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -222,13 +223,13 @@ class QuotationTable extends StatelessWidget {
         const Divider(height: 16),
         Row(
           children: [
-            const Expanded(child: Text('Total', style: TextStyle(fontWeight: FontWeight.w800))),
+            Expanded(child: Text(tr('Total'), style: TextStyle(fontWeight: FontWeight.w800))),
             Text(formatRinggit(quotation.totalSen), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           ],
         ),
         if (quotation.note != null) ...[
           const SizedBox(height: 8),
-          Text('Note: ${quotation.note}', style: muted),
+          Text(tr('Note: {0}', [quotation.note]), style: muted),
         ],
       ],
     );

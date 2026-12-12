@@ -38,11 +38,11 @@ TimeOfDay _parse(String hhmm) {
 /// The problem with one day's ranges, or null. Ranges may touch (09:00–12:00, 12:00–15:00) but not overlap.
 String? dayProblem(List<TimeRange> ranges) {
   for (final r in ranges) {
-    if (r.endMinutes <= r.startMinutes) return 'End time must be after start time.';
+    if (r.endMinutes <= r.startMinutes) return tr('End time must be after start time.');
   }
   final sorted = [...ranges]..sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
   for (var i = 1; i < sorted.length; i++) {
-    if (sorted[i].startMinutes < sorted[i - 1].endMinutes) return 'These hours overlap.';
+    if (sorted[i].startMinutes < sorted[i - 1].endMinutes) return tr('These hours overlap.');
   }
   return null;
 }
@@ -88,7 +88,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
 
   void _add(int day) {
     if (_slotCount >= AvailabilityScreen.maxSlots) {
-      setState(() => _error = 'You can add up to ${AvailabilityScreen.maxSlots} time ranges.');
+      setState(() => _error = tr('You can add up to {0} time ranges.', [AvailabilityScreen.maxSlots]));
       return;
     }
     final ranges = _days[day]!;
@@ -109,7 +109,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
     final monday = _days[1]!;
     final needed = monday.length * 4 + [0, 6].fold(0, (n, d) => n + _days[d]!.length);
     if (needed > AvailabilityScreen.maxSlots) {
-      setState(() => _error = 'That would be more than ${AvailabilityScreen.maxSlots} time ranges.');
+      setState(() => _error = tr('That would be more than {0} time ranges.', [AvailabilityScreen.maxSlots]));
       return;
     }
     setState(() {
@@ -124,7 +124,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
     final picked = await showTimePicker(
       context: context,
       initialTime: start ? range.start : range.end,
-      helpText: start ? 'Start time' : 'End time',
+      helpText: start ? tr('Start time') : tr('End time'),
       initialEntryMode: TimePickerEntryMode.input,
     );
     if (picked == null) return;
@@ -151,7 +151,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
       await services.profile.load();
       messenger
         ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text('Working hours saved')));
+        ..showSnackBar(SnackBar(content: Text(tr('Working hours saved'))));
       navigator.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -165,12 +165,12 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
   Widget build(BuildContext context) {
     final monday = _days[1]!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Weekly working hours')),
+      appBar: AppBar(title: Text(tr('Weekly working hours'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
-          const Text(
-            'Customers can book you in these hours. Leave a day empty if you do not work that day.',
+          Text(
+            tr('Customers can book you in these hours. Leave a day empty if you do not work that day.'),
             style: TextStyle(color: NakColors.muted, fontSize: 14, height: 1.45),
           ),
           if (monday.isNotEmpty && dayProblem(monday) == null) ...[
@@ -179,7 +179,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 icon: const Icon(Icons.content_copy, size: 18),
-                label: const Text("Copy Monday's hours to Tue–Fri"),
+                label: Text(tr("Copy Monday's hours to Tue–Fri")),
                 onPressed: _copyMondayToWeekdays,
               ),
             ),
@@ -207,7 +207,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
             children: [
               if (_error != null) ...[ErrorNotice(_error!), const SizedBox(height: 10)],
               PrimaryButton(
-                label: _hasProblems ? 'Fix the hours marked in red' : 'Save hours',
+                label: _hasProblems ? tr('Fix the hours marked in red') : tr('Save hours'),
                 loading: _saving,
                 onPressed: (_changed && !_hasProblems) ? _save : null,
               ),
@@ -237,7 +237,7 @@ class _DayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final problem = dayProblem(ranges);
-    final name = _dayNames[day];
+    final name = tr(_dayNames[day]);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Card(
@@ -251,9 +251,9 @@ class _DayCard extends StatelessWidget {
                   Expanded(
                     child: Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                   ),
-                  if (ranges.isEmpty) const Text('Not working', style: TextStyle(color: NakColors.muted, fontSize: 13)),
+                  if (ranges.isEmpty) Text(tr('Not working'), style: TextStyle(color: NakColors.muted, fontSize: 13)),
                   IconButton(
-                    tooltip: 'Add hours on $name',
+                    tooltip: tr('Add hours on {0}', [name]),
                     icon: const Icon(Icons.add_circle_outline, color: NakColors.primary),
                     onPressed: onAdd,
                   ),
@@ -262,12 +262,20 @@ class _DayCard extends StatelessWidget {
               for (final r in ranges)
                 Row(
                   children: [
-                    _TimeButton(label: 'Start time on $name', time: r.start, onPressed: () => onPick(r, start: true)),
-                    const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('to')),
-                    _TimeButton(label: 'End time on $name', time: r.end, onPressed: () => onPick(r, start: false)),
+                    _TimeButton(
+                      label: tr('Start time on {0}', [name]),
+                      time: r.start,
+                      onPressed: () => onPick(r, start: true),
+                    ),
+                    Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text(tr('to'))),
+                    _TimeButton(
+                      label: tr('End time on {0}', [name]),
+                      time: r.end,
+                      onPressed: () => onPick(r, start: false),
+                    ),
                     const Spacer(),
                     IconButton(
-                      tooltip: 'Remove ${_hhmm(r.start)} to ${_hhmm(r.end)} on $name',
+                      tooltip: tr('Remove {0} to {1} on {2}', [_hhmm(r.start), _hhmm(r.end), name]),
                       icon: const Icon(Icons.delete_outline, color: NakColors.muted),
                       onPressed: () => onRemove(r),
                     ),

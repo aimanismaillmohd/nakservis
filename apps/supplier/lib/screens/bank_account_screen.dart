@@ -50,7 +50,7 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
       await services.profile.load();
       messenger
         ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text('Bank account saved')));
+        ..showSnackBar(SnackBar(content: Text(tr('Bank account saved'))));
       navigator.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -69,21 +69,25 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Bank account')),
+      appBar: AppBar(title: Text(tr('Bank account'))),
       body: Form(
         key: _form,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text(
-              'Customers pay for jobs in the app by FPX or Touch \'n Go. After each job, NAKservis! transfers your '
-              'earnings to this account.',
+            Text(
+              tr(
+                "Customers pay for jobs in the app by FPX or Touch 'n Go. After each job, NAKservis! transfers your earnings to this account.",
+              ),
               style: TextStyle(color: NakColors.muted, height: 1.45),
             ),
             if (_current != null) ...[
               const SizedBox(height: 12),
               Text(
-                'Current: ${_current.bankName} ····${_current.last4}. Enter the full account number again to change it.',
+                tr('Current: {0} ····{1}. Enter the full account number again to change it.', [
+                  _current.bankName,
+                  _current.last4,
+                ]),
                 style: const TextStyle(fontSize: 13, height: 1.45),
               ),
             ],
@@ -93,36 +97,36 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
               maxLength: 80,
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
-                labelText: 'Bank',
-                hintText: 'e.g. the bank name on your statement',
+                labelText: tr('Bank'),
+                hintText: tr('e.g. the bank name on your statement'),
                 errorText: _fieldErrors['bank_name'],
               ),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your bank.' : null,
+              validator: (v) => (v == null || v.trim().isEmpty) ? tr('Enter your bank.') : null,
             ),
             TextFormField(
               controller: _holder,
               maxLength: 120,
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
-                labelText: 'Account holder name',
-                helperText: 'As shown by your bank',
+                labelText: tr('Account holder name'),
+                helperText: tr('As shown by your bank'),
                 errorText: _fieldErrors['account_holder'],
               ),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter the account holder name.' : null,
+              validator: (v) => (v == null || v.trim().isEmpty) ? tr('Enter the account holder name.') : null,
             ),
             TextFormField(
               controller: _number,
               keyboardType: TextInputType.number,
               autofillHints: const [],
-              decoration: InputDecoration(labelText: 'Account number', errorText: _fieldErrors['account_number']),
+              decoration: InputDecoration(labelText: tr('Account number'), errorText: _fieldErrors['account_number']),
               validator: (v) {
                 final digits = (v ?? '').replaceAll(RegExp(r'[\s-]'), '');
-                return RegExp(r'^[0-9]{6,20}$').hasMatch(digits) ? null : 'Enter 6 to 20 digits.';
+                return RegExp(r'^[0-9]{6,20}$').hasMatch(digits) ? null : tr('Enter 6 to 20 digits.');
               },
             ),
             const SizedBox(height: 16),
             if (_error != null && _fieldErrors.isEmpty) ...[ErrorNotice(_error!), const SizedBox(height: 12)],
-            PrimaryButton(label: 'Save bank account', loading: _saving, onPressed: _save),
+            PrimaryButton(label: tr('Save bank account'), loading: _saving, onPressed: _save),
           ],
         ),
       ),

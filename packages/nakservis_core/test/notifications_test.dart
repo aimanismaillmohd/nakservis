@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nakservis_core/nakservis_core.dart';
 
 void main() {
+  setUpAll(() => debugForceLanguage = 'en');
+
   test('formatAgo', () {
     final now = DateTime(2026, 12, 12, 10);
     expect(formatAgo(now.subtract(const Duration(seconds: 20)), now: now), 'just now');

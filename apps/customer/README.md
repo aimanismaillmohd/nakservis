@@ -8,6 +8,7 @@ Flutter app for customers. Sprint 1 screens:
 | Phone | Malaysian mobile number, checked on the phone before sending |
 | Code (OTP) | 6-digit SMS code, auto-submits, resend countdown |
 | Profile | Name (required), email (optional), language (Bahasa Melayu / English). Shown right after sign-up, and editable later from Account |
+| Language | Bahasa Melayu by default; switch to English on the welcome screen or in the profile. Notices follow the saved choice (ADR 0010) |
 | Home | Greeting, search, category grid, "How NAKservis! works" |
 | Category | The category's services |
 | Services | All services, with search by name |
@@ -52,5 +53,4 @@ flutter analyze && flutter test
 customer's search, and the offline launch screen, against a fake API.
 
 ## Not in Sprint 1
-- App text is English only; the language choice is saved for SMS and notifications. Full Bahasa Melayu text comes later.
 - Real FPX / Touch 'n Go payments need a payment gateway account; until then a local **test payment page** opens. Push notifications to the phone while the app is closed (needs Firebase).

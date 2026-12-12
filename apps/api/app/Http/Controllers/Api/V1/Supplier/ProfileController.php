@@ -32,6 +32,7 @@ class ProfileController extends Controller
             'service_area' => ['nullable', 'string', 'max:150'], // free-text notes; matching uses areas
             'bio' => ['nullable', 'string', 'max:1000'],
             'team_size' => ['sometimes', 'required', 'integer', 'between:1,500'],
+            'preferred_language' => ['sometimes', Rule::in(['ms', 'en'])],
         ]);
 
         $identityChanges = array_filter(
@@ -41,7 +42,7 @@ class ProfileController extends Controller
         );
         if ($identityChanges && ! $profile->verification_status->allowsIdentityEdits()) {
             return response()->json([
-                'message' => 'Business name, type and SSM number cannot be changed while your profile is under review or verified. Please contact support.',
+                'message' => __('Business name, type and SSM number cannot be changed while your profile is under review or verified. Please contact support.'),
             ], 409);
         }
 
@@ -59,7 +60,7 @@ class ProfileController extends Controller
         $profile = $this->profile($request);
 
         if (! $profile->verification_status->canSubmit()) {
-            return response()->json(['message' => "A profile that is {$profile->verification_status->value} cannot be submitted."], 409);
+            return response()->json(['message' => __('This profile cannot be submitted now.')], 409);
         }
 
         $missing = collect(['business_name', 'business_type', 'contact_name', 'team_size'])
@@ -78,7 +79,7 @@ class ProfileController extends Controller
         }
         if ($missing->isNotEmpty()) {
             return response()->json([
-                'message' => 'Complete your profile before submitting it for verification.',
+                'message' => __('Complete your profile before submitting it for verification.'),
                 'missing' => $missing->all(),
             ], 422);
         }

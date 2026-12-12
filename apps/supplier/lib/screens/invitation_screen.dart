@@ -52,7 +52,7 @@ class _InvitationScreenState extends State<InvitationScreen> {
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])),
-      helpText: 'Visit time on ${formatDay(_inv.booking.preferredDate)}',
+      helpText: tr('Visit time on {0}', [formatDay(_inv.booking.preferredDate)]),
       initialEntryMode: TimePickerEntryMode.input,
     );
     if (picked == null || !mounted) return;
@@ -81,22 +81,25 @@ class _InvitationScreenState extends State<InvitationScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Decline this booking?'),
+        title: Text(tr('Decline this booking?')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text("We'll offer it to another supplier."),
+            Text(tr("We'll offer it to another supplier.")),
             const SizedBox(height: 12),
             TextField(
               controller: reason,
               maxLength: 500,
-              decoration: const InputDecoration(labelText: 'Reason (optional)', hintText: 'e.g. Fully booked that day'),
+              decoration: InputDecoration(
+                labelText: tr('Reason (optional)'),
+                hintText: tr('e.g. Fully booked that day'),
+              ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Decline')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Back'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Decline'))),
         ],
       ),
     );
@@ -115,7 +118,7 @@ class _InvitationScreenState extends State<InvitationScreen> {
       await services.supplier.decline(_inv.id, reason: text);
       messenger
         ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text('Booking declined')));
+        ..showSnackBar(SnackBar(content: Text(tr('Booking declined'))));
       navigator.pop(true);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -132,7 +135,7 @@ class _InvitationScreenState extends State<InvitationScreen> {
     final hours = _hoursThatDay();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Booking invitation')),
+      appBar: AppBar(title: Text(tr('Booking invitation'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -143,7 +146,9 @@ class _InvitationScreenState extends State<InvitationScreen> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              expired ? 'This invitation has expired.' : 'Respond within $remaining, or it goes to another supplier.',
+              expired
+                  ? tr('This invitation has expired.')
+                  : tr('Respond within {0}, or it goes to another supplier.', [remaining]),
               style: TextStyle(
                 color: expired ? const Color(0xFF912018) : NakColors.amberText,
                 fontWeight: FontWeight.w600,
@@ -160,17 +165,17 @@ class _InvitationScreenState extends State<InvitationScreen> {
                   Text(
                     [
                       if (b.service?.category != null) b.service!.category!.name,
-                      b.service?.name ?? 'Service',
+                      b.service?.name ?? tr('Service'),
                     ].join(' · '),
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 10),
-                  _Row('Booking', b.reference),
-                  if (b.area != null) _Row('Area', b.area!.label),
-                  _Row('Date', formatDay(b.preferredDate)),
+                  _Row(tr('Booking'), b.reference),
+                  if (b.area != null) _Row(tr('Area'), b.area!.label),
+                  _Row(tr('Date'), formatDay(b.preferredDate)),
                   if (b.notes != null) ...[
                     const Divider(height: 24),
-                    const Text('Customer note', style: TextStyle(color: NakColors.muted, fontSize: 12)),
+                    Text(tr('Customer note'), style: TextStyle(color: NakColors.muted, fontSize: 12)),
                     const SizedBox(height: 4),
                     Text(b.notes!, style: const TextStyle(height: 1.5)),
                   ],
@@ -181,17 +186,19 @@ class _InvitationScreenState extends State<InvitationScreen> {
           const SizedBox(height: 10),
           Text(
             [
-              'The full address and customer contact are shared after you accept.',
+              tr('The full address and customer contact are shared after you accept.'),
               if (hours.isNotEmpty)
-                'Your hours that day: ${hours.map((h) => '${formatTime(h.startTime)}–${formatTime(h.endTime)}').join(', ')}.',
+                tr('Your hours that day: {0}.', [
+                  hours.map((h) => '${formatTime(h.startTime)}–${formatTime(h.endTime)}').join(', '),
+                ]),
             ].join(' '),
             style: const TextStyle(color: NakColors.muted, fontSize: 12, height: 1.5),
           ),
           if (_error != null) ...[const SizedBox(height: 14), ErrorNotice(_error!)],
           const SizedBox(height: 18),
-          PrimaryButton(label: 'Accept and choose visit time', loading: _busy, onPressed: expired ? null : _accept),
+          PrimaryButton(label: tr('Accept and choose visit time'), loading: _busy, onPressed: expired ? null : _accept),
           const SizedBox(height: 10),
-          OutlinedButton(onPressed: (_busy || expired) ? null : _decline, child: const Text('Decline')),
+          OutlinedButton(onPressed: (_busy || expired) ? null : _decline, child: Text(tr('Decline'))),
         ],
       ),
     );

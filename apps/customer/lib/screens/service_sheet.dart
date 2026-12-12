@@ -61,8 +61,8 @@ Future<void> showServiceSheet(BuildContext context, Service service, {String? ca
               Text(service.description!, style: const TextStyle(color: NakColors.body, height: 1.45)),
             ],
             const SizedBox(height: 12),
-            const Text(
-              "The final price comes from the supplier's quotation, which you approve before paying.",
+            Text(
+              tr("The final price comes from the supplier's quotation, which you approve before paying."),
               style: TextStyle(color: NakColors.muted, fontSize: 13, height: 1.45),
             ),
             const SizedBox(height: 16),
@@ -74,7 +74,7 @@ Future<void> showServiceSheet(BuildContext context, Service service, {String? ca
                   builder: (_) => BookingFormScreen(service: service, categoryName: category),
                 ));
               },
-              child: const Text('Book this service'),
+              child: Text(tr('Book this service')),
             ),
           ],
         ),
