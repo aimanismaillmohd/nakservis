@@ -12,6 +12,7 @@ use App\Models\Payout;
 use App\Models\Quotation;
 use App\Models\User;
 use App\Services\Booking\BookingConflict;
+use App\Services\Notices;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -99,6 +100,7 @@ class PaymentService
                 $quotation->forceFill(['status' => QuotationStatus::Approved, 'responded_at' => now()])->save();
                 AuditLog::record(null, 'payment.paid', $booking, ['payment_id' => $payment->id, 'amount_sen' => $payment->amount_sen, 'method' => $payment->method]);
                 AuditLog::record(null, 'quotation.approved', $booking, ['quotation_id' => $quotation->id, 'total_sen' => $quotation->total_sen]);
+                Notices::paid($booking, $payment);
             } else {
                 AuditLog::record(null, 'payment.refund_due', $booking, ['payment_id' => $payment->id, 'amount_sen' => $payment->amount_sen]);
             }
@@ -150,6 +152,7 @@ class PaymentService
             }
             $payment->forceFill(['status' => PaymentStatus::Refunded, 'refunded_at' => now(), 'refund_reference' => $reference])->save();
             AuditLog::record($admin, 'payment.refunded', $payment->booking, ['payment_id' => $payment->id, 'reference' => $reference]);
+            Notices::refunded($payment);
 
             return $payment;
         });
@@ -164,6 +167,7 @@ class PaymentService
             }
             $payout->forceFill(['status' => 'paid', 'paid_at' => now(), 'reference' => $reference, 'paid_by' => $admin->id])->save();
             AuditLog::record($admin, 'payout.paid', $payout->booking, ['payout_id' => $payout->id, 'net_sen' => $payout->net_sen, 'reference' => $reference]);
+            Notices::payoutPaid($payout);
 
             return $payout;
         });

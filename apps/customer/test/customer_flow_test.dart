@@ -16,6 +16,7 @@ class FakeApi {
   Map<String, dynamic>? lastBookingBody;
   Map<String, dynamic>? lastReviewBody;
   Map<String, dynamic>? lastPayBody;
+  List<Map<String, dynamic>> notifications = [];
 
   static const muar = {'id': 'a0', 'state': 'Johor', 'name': 'Muar', 'slug': 'johor-muar', 'is_open': false};
   static const kl = {'id': 'a1', 'state': 'Kuala Lumpur', 'name': 'Kuala Lumpur', 'slug': 'kuala-lumpur', 'is_open': true};
@@ -102,6 +103,20 @@ class FakeApi {
           'visit_time': null,
         };
         return ok({'data': booking}, 201);
+      case 'GET /api/v1/notifications/unread-count':
+        return ok({
+          'data': {'unread_count': notifications.where((n) => n['read_at'] == null).length},
+        });
+      case 'GET /api/v1/notifications':
+        return ok({
+          'data': notifications,
+          'meta': {'unread_count': notifications.where((n) => n['read_at'] == null).length},
+        });
+      case 'POST /api/v1/notifications/n1/read':
+        notifications = [
+          for (final n in notifications) n['id'] == 'n1' ? {...n, 'read_at': '2026-12-12T02:00:00Z'} : n,
+        ];
+        return ok({'data': notifications.first});
       case 'GET /api/v1/customer/bookings/b1':
         return ok({'data': booking});
       case 'POST /api/v1/customer/bookings/b1/quotations/q1/pay':
@@ -386,6 +401,48 @@ void main() {
     expect(fake.lastReviewBody, {'rating': 4, 'comment': 'Neat and on time.'});
     expect(find.text('Your rating'), findsOneWidget);
     expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '4 out of 5 stars'), findsOneWidget);
+  });
+
+  testWidgets('a notification opens its booking', (tester) async {
+    final fake = FakeApi()
+      ..profileComplete = true
+      ..fullName = 'Aiman Ismail'
+      ..booking = {
+        'id': 'b1',
+        'reference': 'NKS-7K3F9Q',
+        'status': 'matching',
+        'service': {...FakeApi.service('s2', 'Chemical wash'), 'category': FakeApi.aircond},
+        'area': FakeApi.petaling,
+        'address': 'No. 12, Jalan Melati 3',
+        'preferred_date': '2026-12-14',
+        'notes': null,
+        'visit_time': null,
+      }
+      ..notifications = [
+        {
+          'id': 'n1',
+          'kind': 'quotation',
+          'title': 'Quotation received: RM 320.50',
+          'body': "For NKS-7K3F9Q. Pay in the app by FPX or Touch 'n Go to confirm the job.",
+          'booking_id': 'b1',
+          'read_at': null,
+          'created_at': DateTime.now().toUtc().toIso8601String(),
+        },
+      ];
+    await pumpApp(tester, fake, savedToken: 'saved');
+
+    await tester.tap(find.byTooltip('Notifications, 1 unread'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quotation received: RM 320.50'));
+    await tester.pumpAndSettle();
+    expect(fake.requests, contains('POST /api/v1/notifications/n1/read'));
+    expect(find.text('NKS-7K3F9Q'), findsWidgets, reason: 'the booking is open');
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Notifications'), findsOneWidget, reason: 'read now');
   });
 
   testWidgets('returning customer lands on home and can search', (tester) async {

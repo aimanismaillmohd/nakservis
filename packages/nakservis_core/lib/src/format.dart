@@ -54,3 +54,13 @@ int? parseRinggit(String text) {
   final cents = parts.length == 2 ? int.parse(parts[1].padRight(2, '0')) : 0;
   return int.parse(parts[0]) * 100 + cents;
 }
+
+/// `just now`, `5 min ago`, `3 h ago`, `yesterday`, then the date.
+String formatAgo(DateTime time, {DateTime? now}) {
+  final diff = (now ?? DateTime.now()).difference(time);
+  if (diff.inMinutes < 1) return 'just now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
+  if (diff.inHours < 24) return '${diff.inHours} h ago';
+  if (diff.inDays == 1) return 'yesterday';
+  return formatDay(toYmd(time));
+}

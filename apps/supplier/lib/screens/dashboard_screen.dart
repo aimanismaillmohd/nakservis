@@ -74,6 +74,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
     await _loadWork();
   }
 
+  /// Invitations and verification news are on the dashboard; job news opens the job.
+  Future<void> _openNotification(BuildContext context, AppNotification n) async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final id = n.bookingId;
+    if (id == null || const {'invitation', 'verified', 'not_verified'}.contains(n.kind)) {
+      navigator.popUntil((route) => route.isFirst);
+      await AppServices.of(this.context).profile.load();
+      _loadWork();
+      return;
+    }
+    try {
+      final job = await AppServices.of(context).supplier.job(id);
+      await navigator.push(MaterialPageRoute<void>(builder: (_) => JobScreen(initial: job)));
+      _loadWork();
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   Future<void> _open(Widget screen) async {
     setState(() => _submitError = null);
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -148,6 +168,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         actions: [
+          NotificationBell(api: services.notifications, onOpen: _openNotification, color: Colors.white),
           PopupMenuButton<String>(
             tooltip: 'Menu',
             iconColor: Colors.white,
