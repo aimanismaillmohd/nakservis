@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 
 class BookingController extends Controller
 {
-    private const RELATIONS = ['service.category', 'area', 'supplier.user', 'customer.customerProfile', 'quotations', 'review'];
+    private const RELATIONS = ['service.category', 'area', 'supplier.user', 'customer.customerProfile', 'quotations', 'review', 'payments', 'payout'];
 
     public function __construct(private readonly BookingMatcher $matcher) {}
 

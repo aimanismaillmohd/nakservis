@@ -29,6 +29,8 @@ class FakeApi {
   List<Map<String, dynamic>> slots = [];
   List<Map<String, dynamic>> invitations = [];
   List<Map<String, dynamic>> jobs = [];
+  Map<String, dynamic>? bank;
+  Map<String, dynamic>? lastBankBody;
   Map<String, dynamic>? lastAcceptBody;
   Map<String, dynamic>? lastAvailabilityBody;
   String? verifiedRole;
@@ -53,7 +55,7 @@ class FakeApi {
   List<Map<String, dynamic>> get myServices => catalogue.where((s) => serviceIds.contains(s['id'])).toList();
   List<Map<String, dynamic>> get myAreas => areas.where((a) => areaIds.contains(a['id'])).toList();
   Map<String, dynamic> get fullProfile =>
-      {...profile, 'services': myServices, 'availability': slots, 'areas': myAreas};
+      {...profile, 'services': myServices, 'availability': slots, 'areas': myAreas, 'bank_account': bank};
   Map<String, dynamic> get user => {
         'id': 'u1',
         'name': profile['contact_name'],
@@ -100,6 +102,15 @@ class FakeApi {
         return ok({'data': slots});
       case 'GET /areas':
         return ok({'data': areas});
+      case 'PUT /supplier/bank-account':
+        lastBankBody = body;
+        final number = body['account_number'] as String;
+        bank = {
+          'bank_name': body['bank_name'],
+          'account_holder': body['account_holder'],
+          'account_number_last4': number.substring(number.length - 4),
+        };
+        return ok({'data': bank});
       case 'PUT /supplier/areas':
         areaIds = {...(body['area_ids'] as List).cast<String>()};
         return ok({'data': myAreas});
@@ -141,7 +152,12 @@ class FakeApi {
       case 'POST /supplier/jobs/b1/complete':
         final total = ((jobs.first['quotations'] as List).first as Map<String, dynamic>)['total_sen'];
         jobs = [
-          {...jobs.first, 'status': 'completed', 'final_amount_sen': total},
+          {
+            ...jobs.first,
+            'status': 'completed',
+            'final_amount_sen': total,
+            'payout': {'status': 'due', 'gross_sen': total, 'commission_sen': 0, 'net_sen': total, 'due_by': '2026-12-15'},
+          },
         ];
         return ok({'data': jobs.first});
       case 'POST /supplier/invitations/i1/accept':
@@ -263,6 +279,18 @@ void main() {
     expect(fake.areaIds, {'a1', 'a2', 'a4'});
     expect(find.text('3 areas: Muar, Klang, Petaling'), findsOneWidget);
 
+    // Bank account for payouts (customers pay in the app)
+    await tapVisible(tester, find.text('Bank account for payouts'));
+    await tester.enterText(find.widgetWithText(TextFormField, 'Bank'), 'Test Bank');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Account number'), '1234 5678 90');
+    await tapVisible(tester, find.text('Save bank account'));
+    expect(fake.lastBankBody, {
+      'bank_name': 'Test Bank',
+      'account_holder': 'Ahmad Cool Services',
+      'account_number': '1234567890',
+    });
+    expect(find.text('Test Bank ····7890'), findsOneWidget);
+
     // Working hours: Monday 09:00–18:00, copied to Tue–Fri
     await tapVisible(tester, find.text('Weekly working hours (optional)'));
     await tapVisible(tester, find.byTooltip('Add hours on Monday'));
@@ -300,7 +328,8 @@ void main() {
         'rejection_reason': 'Business name does not match your IC.',
       })
       ..serviceIds = {'s1'}
-      ..areaIds = {'a3'};
+      ..areaIds = {'a3'}
+      ..bank = {'bank_name': 'Test Bank', 'account_holder': 'Ahmad', 'account_number_last4': '7890'};
     await pumpApp(tester, fake, savedToken: 'saved');
 
     expect(find.text('Not approved'), findsOneWidget);
@@ -319,6 +348,7 @@ void main() {
       })
       ..serviceIds = {'s2'}
       ..areaIds = {'a1'}
+      ..bank = {'bank_name': 'Test Bank', 'account_holder': 'Ahmad', 'account_number_last4': '7890'}
       // Saturday 9am–6pm.
       ..slots = [
         {'day_of_week': 6, 'start_time': '09:00', 'end_time': '18:00'},
@@ -379,7 +409,7 @@ void main() {
       ],
       'note': 'Includes transport.',
     });
-    expect(find.text('Waiting for the customer'), findsOneWidget);
+    expect(find.text('Waiting for the customer to pay'), findsOneWidget);
     expect(find.text('Start job'), findsNothing, reason: 'not before the customer approves');
 
     // The customer approves; pull to refresh
@@ -391,10 +421,11 @@ void main() {
         'quotations': [
           {...q, 'status': 'approved'},
         ],
+        'payment': {'id': 'p1', 'status': 'paid', 'method': 'fpx', 'amount_sen': 32050},
       },
     ];
     await pullToRefresh(tester);
-    expect(find.text('Approved by the customer'), findsOneWidget);
+    expect(find.text('Paid by the customer: you can start'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 5)); // let the "Quotation sent" message clear
     await tester.fling(find.byType(Scrollable).first, const Offset(0, -3000), 5000); // to the bottom
@@ -404,9 +435,9 @@ void main() {
     expect(find.text('Job in progress'), findsOneWidget);
 
     await tapVisible(tester, find.text('Mark job as done'));
-    expect(find.textContaining('pay you RM 320.50 directly'), findsOneWidget);
+    expect(find.textContaining('already paid RM 320.50 in the app'), findsOneWidget);
     await tapVisible(tester, find.text('Job is done'));
-    await tester.scrollUntilVisible(find.textContaining('Collect RM 320.50'), 300,
+    await tester.scrollUntilVisible(find.textContaining('will transfer RM 320.50 to your bank by Tue, 15 Dec 2026'), 300,
         scrollable: find.byType(Scrollable).first);
 
     await tester.pageBack();
@@ -414,7 +445,7 @@ void main() {
     expect(find.textContaining('Your jobs'), findsOneWidget);
     expect(find.textContaining('No open jobs'), findsOneWidget);
     await tapVisible(tester, find.text('Past jobs'));
-    expect(find.textContaining('RM 320.50'), findsOneWidget);
+    expect(find.textContaining('RM 320.50 to be paid'), findsOneWidget);
   });
 
   group('dayProblem', () {

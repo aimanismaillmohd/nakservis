@@ -140,6 +140,9 @@ class PhoneLink extends StatelessWidget {
   }
 }
 
+/// Opens a web page outside the app (e.g. the payment provider's checkout). Tests replace it.
+Future<bool> Function(Uri url) openExternalUrl = (url) => launchUrl(url, mode: LaunchMode.externalApplication);
+
 /// Small grey pill for a district that does not take bookings yet.
 class ComingSoonLabel extends StatelessWidget {
   const ComingSoonLabel({super.key});

@@ -15,6 +15,9 @@ class BookingDetailScreen extends StatefulWidget {
   /// How often to check for news (a supplier, a quotation, job progress) while the booking is open.
   static const refreshEvery = Duration(seconds: 20);
 
+  /// How often to check while the customer is paying on the bank's or eWallet's page.
+  static const paymentRefreshEvery = Duration(seconds: 5);
+
   @override
   State<BookingDetailScreen> createState() => _BookingDetailScreenState();
 }
@@ -43,23 +46,58 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     }
   }
 
-  Future<void> _approve(Quotation q) async {
-    final supplier = _booking.supplier?.businessName ?? 'the supplier';
-    final ok = await showDialog<bool>(
+  Future<void> _pay(Quotation q) async {
+    final method = await showModalBottomSheet<PaymentMethod>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Approve ${formatRinggit(q.totalSen)}?'),
-        content: Text(
-          '$supplier can then start the job. Pay them this amount directly (cash or bank transfer) '
-          'when the job is done.',
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Pay ${formatRinggit(q.totalSen)}',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              const Text(
+                'NAKservis! keeps your payment safe and pays the supplier only after the job is done.',
+                style: TextStyle(color: NakColors.body, height: 1.45),
+              ),
+              const SizedBox(height: 12),
+              for (final m in PaymentMethod.values)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    leading: Icon(m == PaymentMethod.fpx ? Icons.account_balance_outlined : Icons.account_balance_wallet_outlined,
+                        color: NakColors.primary),
+                    title: Text(m.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(m.hint),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.pop(context, m),
+                  ),
+                ),
+            ],
+          ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Not yet')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Approve')),
-        ],
       ),
     );
-    if (ok == true && mounted) await _act((api) => api.approveQuotation(_booking.id, q.id));
+    if (method == null || !mounted) return;
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final url = await AppServices.of(context).bookings.payQuotation(_booking.id, q.id, method);
+      await openExternalUrl(Uri.parse(url));
+      await _refresh(); // shows "waiting for payment"
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+      await _refresh();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _decline(Quotation q) async {
@@ -94,8 +132,11 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(BookingDetailScreen.refreshEvery, (_) {
-      if (_booking.status.isOpen) _refresh();
+    _timer = Timer.periodic(BookingDetailScreen.paymentRefreshEvery, (t) {
+      // Every 5 s while a payment is being made, otherwise every 20 s while the booking is open.
+      final due = _booking.isPaying ||
+          (t.tick % (BookingDetailScreen.refreshEvery.inSeconds ~/ BookingDetailScreen.paymentRefreshEvery.inSeconds) == 0);
+      if (_booking.status.isOpen && due) _refresh();
     });
   }
 
@@ -230,7 +271,11 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
             ],
             if (b.status.hasQuotationStep) ...[
               const SizedBox(height: 16),
-              _QuotationCard(booking: b, busy: _busy, onApprove: _approve, onDecline: _decline),
+              _QuotationCard(booking: b, busy: _busy, onPay: _pay, onDecline: _decline),
+              if (b.payment != null && b.status != BookingStatus.completed) ...[
+                const SizedBox(height: 16),
+                _PaymentCard(booking: b),
+              ],
             ],
             if (b.status == BookingStatus.completed) ...[
               const SizedBox(height: 16),
@@ -245,7 +290,15 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                   : _ReviewDone(b.review!),
             ],
             if (_error != null) ...[const SizedBox(height: 16), ErrorNotice(_error!)],
-            if (b.status.canCancel) ...[
+            if (b.status.canCancel && b.isPaid) ...[
+              const SizedBox(height: 20),
+              const Text(
+                'This job is paid, so it can no longer be cancelled in the app. '
+                'If something is wrong, contact NAKservis! support for help or a refund.',
+                style: TextStyle(color: NakColors.muted, fontSize: 13, height: 1.45),
+              ),
+            ],
+            if (b.status.canCancel && !b.isPaid) ...[
               const SizedBox(height: 20),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
@@ -284,7 +337,7 @@ class _StatusPanel extends StatelessWidget {
           'Booking confirmed',
           '${booking.supplier?.businessName ?? 'Your supplier'} will visit on ${formatDay(booking.preferredDate)}'
               '${booking.visitTime == null ? '' : ' at ${formatTime(booking.visitTime!)}'}. '
-              "They'll send a quotation for you to approve before any work is charged.",
+              "They'll send a quotation. You pay for it here in the app, and work starts only after that.",
           NakColors.primaryTint,
           NakColors.primaryDark,
         ),
@@ -299,7 +352,7 @@ class _StatusPanel extends StatelessWidget {
       BookingStatus.completed => (
           Icons.task_alt,
           'Job done',
-          'Please pay the supplier and rate their work below.',
+          'Thank you for paying in the app. Please rate the supplier below.',
           NakColors.primaryTint,
           NakColors.primaryDark,
         ),
@@ -375,11 +428,11 @@ extension on BookingStatus {
 }
 
 class _QuotationCard extends StatelessWidget {
-  const _QuotationCard({required this.booking, required this.busy, required this.onApprove, required this.onDecline});
+  const _QuotationCard({required this.booking, required this.busy, required this.onPay, required this.onDecline});
 
   final Booking booking;
   final bool busy;
-  final void Function(Quotation) onApprove;
+  final void Function(Quotation) onPay;
   final void Function(Quotation) onDecline;
 
   @override
@@ -402,10 +455,10 @@ class _QuotationCard extends StatelessWidget {
                   child: Text('Quotation', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                 ),
                 if (approved != null)
-                  const Text('Approved', style: TextStyle(color: NakColors.primaryDark, fontWeight: FontWeight.w700)),
+                  const Text('Paid', style: TextStyle(color: NakColors.primaryDark, fontWeight: FontWeight.w700)),
                 if (pending != null)
-                  const Text('Needs your answer',
-                      style: TextStyle(color: NakColors.amberText, fontWeight: FontWeight.w700)),
+                  Text(booking.isPaying ? 'Payment in progress' : 'Needs your answer',
+                      style: const TextStyle(color: NakColors.amberText, fontWeight: FontWeight.w700)),
               ],
             ),
             const SizedBox(height: 12),
@@ -415,12 +468,31 @@ class _QuotationCard extends StatelessWidget {
                     ? 'You declined a quotation of ${formatRinggit(lastDeclined.totalSen)}. '
                         '$supplier can send you a new one.'
                     : '$supplier will send a quotation here, often after checking the job on the visit. '
-                        'Nothing is charged before you approve it.',
+                        'You pay for it in the app; nothing is charged before that.',
                 style: const TextStyle(color: NakColors.body, height: 1.45),
               )
             else
               QuotationTable(shown),
-            if (pending != null) ...[
+            if (pending != null && booking.isPaying) ...[
+              const SizedBox(height: 16),
+              const Text(
+                'Finish paying on the bank or eWallet page. This screen updates by itself when the payment goes through.',
+                style: TextStyle(color: NakColors.body, height: 1.45),
+              ),
+              if (booking.payment?.checkoutUrl != null) ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () => openExternalUrl(Uri.parse(booking.payment!.checkoutUrl!)),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Open payment page again'),
+                ),
+              ],
+              TextButton(onPressed: busy ? null : () => onPay(pending), child: const Text('Start again with another method')),
+            ] else if (pending != null) ...[
+              if (booking.payment?.status == PaymentStatus.failed) ...[
+                const SizedBox(height: 12),
+                ErrorNotice('Payment not completed. ${booking.payment!.failureReason ?? ''} You can try again.'.trim()),
+              ],
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -432,9 +504,10 @@ class _QuotationCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
+                    flex: 2,
                     child: FilledButton(
-                      onPressed: busy ? null : () => onApprove(pending),
-                      child: const Text('Approve'),
+                      onPressed: busy ? null : () => onPay(pending),
+                      child: Text('Pay ${formatRinggit(pending.totalSen)}'),
                     ),
                   ),
                 ],
@@ -454,8 +527,25 @@ class _PaymentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final amount = booking.finalAmountSen;
-    final supplier = booking.supplier?.businessName ?? 'your supplier';
+    final p = booking.payment;
+    if (p == null || p.status == PaymentStatus.pending || p.status == PaymentStatus.failed) {
+      return const SizedBox.shrink();
+    }
+    final how = p.method == null ? '' : ' by ${p.method!.label}';
+    final when = p.paidAt == null ? '' : ' on ${formatDay(toYmd(p.paidAt!))}';
+    final (String title, String body) = switch (p.status) {
+      PaymentStatus.refundDue => (
+          'Refund on its way',
+          'NAKservis! will refund ${formatRinggit(p.amountSen)} to you.',
+        ),
+      PaymentStatus.refunded => ('Refunded', '${formatRinggit(p.amountSen)} was refunded to you.'),
+      _ => (
+          'Paid ${formatRinggit(p.amountSen)}',
+          booking.status == BookingStatus.completed
+              ? 'Paid$how$when. NAKservis! pays the supplier for you; no cash is needed.'
+              : 'Paid$how$when. NAKservis! holds it and pays the supplier only after the job is done.',
+        ),
+    };
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -463,19 +553,20 @@ class _PaymentCard extends StatelessWidget {
         border: Border.all(color: NakColors.border),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Payment', style: TextStyle(color: NakColors.muted, fontSize: 13)),
-          const SizedBox(height: 4),
-          Text(
-            amount == null ? 'Amount not recorded' : formatRinggit(amount),
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Pay $supplier directly, in cash or by bank transfer. Online payment in the app is coming later.',
-            style: const TextStyle(color: NakColors.body, fontSize: 13, height: 1.45),
+          const Icon(Icons.verified_user_outlined, color: NakColors.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text(body, style: const TextStyle(color: NakColors.body, fontSize: 13, height: 1.45)),
+              ],
+            ),
           ),
         ],
       ),

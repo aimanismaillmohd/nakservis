@@ -7,23 +7,35 @@ use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Models\Quotation;
 use App\Services\Jobs\JobFlow;
+use App\Services\Payments\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
-/** The customer's side of a job: answer quotations, rate the supplier (ADR 0006). */
+/** The customer's side of a job: pay for or decline quotations, rate the supplier (ADR 0006, 0007). */
 class JobController extends Controller
 {
-    private const RELATIONS = ['service.category', 'area', 'supplier.user', 'quotations', 'review'];
+    private const RELATIONS = ['service.category', 'area', 'supplier.user', 'quotations', 'review', 'payments', 'payout'];
 
-    public function __construct(private readonly JobFlow $flow) {}
+    public function __construct(private readonly JobFlow $flow, private readonly PaymentService $payments) {}
 
-    /** POST /api/v1/customer/bookings/{booking}/quotations/{quotation}/approve */
-    public function approve(Request $request, Booking $booking, Quotation $quotation): BookingResource
+    /**
+     * POST /api/v1/customer/bookings/{booking}/quotations/{quotation}/pay — `{method: fpx|tng}`.
+     * Returns the checkout page to open. The quotation is approved once the payment succeeds (ADR 0007).
+     */
+    public function pay(Request $request, Booking $booking, Quotation $quotation): JsonResponse
     {
         $this->authorizeCustomer($request, $booking, $quotation);
-        $this->flow->approve($booking, $quotation, $request->user());
+        $data = $request->validate(['method' => ['required', Rule::in(array_keys(config('payments.methods')))]]);
+        $payment = $this->payments->start($booking, $quotation, $data['method'], $request->user());
 
-        return BookingResource::make($booking->fresh()->load(self::RELATIONS));
+        return response()->json(['data' => [
+            'payment_id' => $payment->id,
+            'status' => $payment->status->value,
+            'amount_sen' => $payment->amount_sen,
+            'method' => $payment->method,
+            'checkout_url' => $payment->checkout_url,
+        ]], 201);
     }
 
     /** POST /api/v1/customer/bookings/{booking}/quotations/{quotation}/decline — `{reason?}` the supplier sees it. */

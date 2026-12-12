@@ -3,6 +3,7 @@
 namespace App\Services\Jobs;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\QuotationStatus;
 use App\Models\AuditLog;
 use App\Models\Booking;
@@ -10,11 +11,13 @@ use App\Models\Quotation;
 use App\Models\Review;
 use App\Models\User;
 use App\Services\Booking\BookingConflict;
+use App\Services\Payments\PaymentService;
 use Closure;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What happens after a supplier accepts (ADR 0006): quotation → customer approves or declines → job starts →
+ * What happens after a supplier accepts (ADR 0006, 0007): quotation → customer pays in the app (which approves it)
+ * or declines → job starts →
  * job completed → customer reviews. Every step locks the booking so two taps cannot both succeed.
  */
 class JobFlow
@@ -30,6 +33,10 @@ class JobFlow
             }
             if ($booking->quotations()->where('status', QuotationStatus::Approved)->exists()) {
                 throw new BookingConflict('The customer already approved a quotation for this job.');
+            }
+            if ($booking->payments()->where('status', PaymentStatus::Pending)
+                ->where('created_at', '>=', now()->subMinutes(config('payments.pending_minutes')))->exists()) {
+                throw new BookingConflict('The customer is paying for your quotation right now. Please wait a few minutes.');
             }
             if ($booking->quotations()->count() >= config('booking.max_quotations')) {
                 throw new BookingConflict('You have sent the most quotations allowed for this job. Please call the customer.');
@@ -60,11 +67,6 @@ class JobFlow
         });
     }
 
-    public function approve(Booking $booking, Quotation $quotation, User $actor): Booking
-    {
-        return $this->answer($booking, $quotation, $actor, QuotationStatus::Approved, null);
-    }
-
     public function decline(Booking $booking, Quotation $quotation, ?string $reason, User $actor): Booking
     {
         return $this->answer($booking, $quotation, $actor, QuotationStatus::Declined, $reason);
@@ -77,7 +79,7 @@ class JobFlow
                 throw new BookingConflict('This job cannot be started now.');
             }
             if (! $booking->quotations()->where('status', QuotationStatus::Approved)->exists()) {
-                throw new BookingConflict('Wait for the customer to approve your quotation before starting.');
+                throw new BookingConflict('Wait for the customer to pay for your quotation before starting.');
             }
             $booking->forceFill(['status' => BookingStatus::InProgress, 'started_at' => now()])->save();
             AuditLog::record($actor, 'booking.started', $booking, []);
@@ -92,12 +94,16 @@ class JobFlow
             if ($booking->status !== BookingStatus::InProgress) {
                 throw new BookingConflict('Only a job in progress can be marked as done.');
             }
-            $amount = $booking->quotations()->where('status', QuotationStatus::Approved)->value('total_sen');
+            $amount = $booking->payments()->where('status', PaymentStatus::Paid)->value('amount_sen');
+            if ($amount === null) {
+                throw new BookingConflict('This job has no payment on record. Please contact NAKservis! support.');
+            }
             $booking->forceFill([
                 'status' => BookingStatus::Completed,
                 'completed_at' => now(),
                 'final_amount_sen' => $amount,
             ])->save();
+            PaymentService::createPayout($booking, $amount);
             AuditLog::record($actor, 'booking.completed', $booking, ['final_amount_sen' => $amount]);
 
             return $booking;
@@ -125,12 +131,17 @@ class JobFlow
         });
     }
 
+    /** Declining only; approval happens when the customer pays (PaymentService::settle). */
     private function answer(Booking $booking, Quotation $quotation, User $actor, QuotationStatus $to, ?string $reason): Booking
     {
         return $this->locked($booking, function (Booking $booking) use ($quotation, $actor, $to, $reason) {
             $quotation = Quotation::whereKey($quotation->id)->lockForUpdate()->firstOrFail();
             if ($quotation->status !== QuotationStatus::Pending || $booking->status !== BookingStatus::Accepted) {
                 throw new BookingConflict('This quotation is no longer waiting for your answer.');
+            }
+            if ($booking->payments()->where('quotation_id', $quotation->id)->where('status', PaymentStatus::Pending)
+                ->where('created_at', '>=', now()->subMinutes(config('payments.pending_minutes')))->exists()) {
+                throw new BookingConflict('A payment for this quotation is in progress. Finish or cancel it first.');
             }
             $quotation->forceFill(['status' => $to, 'responded_at' => now(), 'decline_reason' => $reason])->save();
             AuditLog::record($actor, 'quotation.'.$to->value, $booking, array_filter([

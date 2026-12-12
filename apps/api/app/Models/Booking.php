@@ -89,6 +89,17 @@ class Booking extends Model
         return $this->hasMany(Quotation::class)->latest()->orderByDesc('id');
     }
 
+    /** Newest first. */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->latest()->orderByDesc('id');
+    }
+
+    public function payout(): HasOne
+    {
+        return $this->hasOne(Payout::class);
+    }
+
     public function review(): HasOne
     {
         return $this->hasOne(Review::class);

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Api\V1\Auth;
 use App\Http\Controllers\Api\V1\Catalogue;
 use App\Http\Controllers\Api\V1\Customer;
+use App\Http\Controllers\Api\V1\PaymentCallbackController;
 use App\Http\Controllers\Api\V1\Supplier;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::get('services', [Catalogue\ServiceController::class, 'index'])->name('services.index');
     Route::get('areas', [Catalogue\AreaController::class, 'index'])->name('areas.index');
 
+    // Payment provider notifications: no user, checked by the provider's signature.
+    Route::post('payments/callback/{provider}', PaymentCallbackController::class)
+        ->middleware('throttle:120,1')->name('payments.callback');
+
     Route::middleware('auth:sanctum')->group(function () {
         Route::middleware('role:customer,supplier,admin')->group(function () {
             Route::get('me', [Auth\SessionController::class, 'me'])->name('me');
@@ -39,7 +44,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 ->middleware('throttle:bookings')->name('bookings.store');
             Route::get('bookings/{booking}', [Customer\BookingController::class, 'show'])->name('bookings.show');
             Route::post('bookings/{booking}/cancel', [Customer\BookingController::class, 'cancel'])->name('bookings.cancel');
-            Route::post('bookings/{booking}/quotations/{quotation}/approve', [Customer\JobController::class, 'approve'])->name('quotations.approve');
+            Route::post('bookings/{booking}/quotations/{quotation}/pay', [Customer\JobController::class, 'pay'])
+                ->middleware('throttle:20,1')->name('quotations.pay');
             Route::post('bookings/{booking}/quotations/{quotation}/decline', [Customer\JobController::class, 'decline'])->name('quotations.decline');
             Route::post('bookings/{booking}/review', [Customer\JobController::class, 'review'])->name('bookings.review');
         });
@@ -63,6 +69,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::post('jobs/{booking}/quotations', [Supplier\JobController::class, 'quote'])->name('jobs.quote');
             Route::post('jobs/{booking}/start', [Supplier\JobController::class, 'start'])->name('jobs.start');
             Route::post('jobs/{booking}/complete', [Supplier\JobController::class, 'complete'])->name('jobs.complete');
+            Route::get('bank-account', [Supplier\BankAccountController::class, 'show'])->name('bank.show');
+            Route::put('bank-account', [Supplier\BankAccountController::class, 'update'])->name('bank.update');
         });
 
         Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
@@ -88,6 +96,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
             Route::get('bookings', [Admin\BookingController::class, 'index'])->name('bookings.index');
             Route::get('bookings/{booking}', [Admin\BookingController::class, 'show'])->name('bookings.show');
             Route::post('bookings/{booking}/cancel', [Admin\BookingController::class, 'cancel'])->name('bookings.cancel');
+            Route::get('payouts', [Admin\MoneyController::class, 'payouts'])->name('payouts.index');
+            Route::post('payouts/{payout}/paid', [Admin\MoneyController::class, 'payoutPaid'])->name('payouts.paid');
+            Route::get('payments', [Admin\MoneyController::class, 'payments'])->name('payments.index');
+            Route::post('payments/{payment}/refunded', [Admin\MoneyController::class, 'refunded'])->name('payments.refunded');
         });
     });
 });

@@ -191,7 +191,7 @@ class _JobScreenState extends State<JobScreen> {
                 loading: _busy,
                 onPressed: () => _step(
                   title: 'Start the job now?',
-                  body: 'The customer will see that work has started. They can no longer cancel in the app.',
+                  body: 'The customer has paid in the app and will see that work has started.',
                   confirm: 'Start job',
                   action: (api) => api.startJob(b.id),
                 ),
@@ -205,8 +205,8 @@ class _JobScreenState extends State<JobScreen> {
                 onPressed: () => _step(
                   title: 'Is the job done?',
                   body:
-                      'The customer will be asked to pay you ${formatRinggit(b.approvedQuotation?.totalSen ?? 0)} '
-                      'directly and to rate your work.',
+                      'The customer has already paid ${formatRinggit(b.payment?.amountSen ?? 0)} in the app. '
+                      'NAKservis! will transfer your earnings to your bank account, and the customer is asked to rate your work.',
                   confirm: 'Job is done',
                   action: (api) => api.completeJob(b.id),
                 ),
@@ -259,9 +259,9 @@ class _QuotationCard extends StatelessWidget {
     final canWrite = job.status == BookingStatus.accepted && approved == null;
 
     final (String status, Color color) = approved != null
-        ? ('Approved by the customer', NakColors.primaryDark)
+        ? ('Paid by the customer: you can start', NakColors.primaryDark)
         : pending != null
-        ? ('Waiting for the customer', NakColors.amberText)
+        ? (job.isPaying ? 'The customer is paying now' : 'Waiting for the customer to pay', NakColors.amberText)
         : ('Not sent yet', NakColors.muted);
 
     return Card(
@@ -285,7 +285,8 @@ class _QuotationCard extends StatelessWidget {
                     ? 'The customer declined your quotation of ${formatRinggit(declined.totalSen)}'
                           '${declined.declineReason == null ? '.' : ': "${declined.declineReason}".'} '
                           'You can send a new one, or call them to agree a price.'
-                    : 'Check the job, then send the customer your price. Work starts only after they approve it.',
+                    : 'Check the job, then send the customer your price. They pay for it in the app; '
+                          'start work only after it shows as paid.',
                 style: const TextStyle(color: NakColors.body, height: 1.45),
               ),
             if (canWrite) ...[
@@ -311,6 +312,22 @@ class _DoneCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final review = job.review;
+    final payout = job.payout;
+    final paid = formatRinggit(job.finalAmountSen ?? 0);
+    final String body;
+    if (payout == null) {
+      body = 'The customer paid $paid in the app.';
+    } else if (payout.isPaid) {
+      body =
+          'The customer paid $paid in the app. NAKservis! transferred ${formatRinggit(payout.netSen)} to your bank'
+          '${payout.paidAt == null ? '' : ' on ${formatDay(toYmd(payout.paidAt!))}'}'
+          '${payout.reference == null ? '' : ' (ref ${payout.reference})'}.';
+    } else {
+      body =
+          'The customer paid $paid in the app. NAKservis! will transfer ${formatRinggit(payout.netSen)} to your bank'
+          '${payout.commissionSen > 0 ? ' (after ${formatRinggit(payout.commissionSen)} commission)' : ''}'
+          '${payout.dueBy == null ? '' : ' by ${formatDay(payout.dueBy!)}'}.';
+    }
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: NakColors.primaryTint, borderRadius: BorderRadius.circular(16)),
@@ -322,10 +339,7 @@ class _DoneCard extends StatelessWidget {
             style: TextStyle(color: NakColors.primaryDark, fontWeight: FontWeight.w800, fontSize: 16),
           ),
           const SizedBox(height: 4),
-          Text(
-            'Collect ${formatRinggit(job.finalAmountSen ?? 0)} from the customer, in cash or by bank transfer.',
-            style: const TextStyle(color: NakColors.primaryDark, height: 1.45),
-          ),
+          Text(body, style: const TextStyle(color: NakColors.primaryDark, height: 1.45)),
           if (review != null) ...[
             const SizedBox(height: 12),
             Semantics(

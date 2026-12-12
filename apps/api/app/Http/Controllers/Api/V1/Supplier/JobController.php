@@ -13,7 +13,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 /** Bookings this supplier accepted, and the work on them (ADR 0006). */
 class JobController extends Controller
 {
-    private const RELATIONS = ['service.category', 'area', 'customer.customerProfile', 'supplier.user', 'quotations', 'review'];
+    private const RELATIONS = ['service.category', 'area', 'customer.customerProfile', 'supplier.user', 'quotations', 'review', 'payments', 'payout'];
 
     public function __construct(private readonly JobFlow $flow) {}
 

@@ -32,6 +32,9 @@ class SupplierOnboardingTest extends TestCase
         $this->actingAs($this->supplier)->putJson('/api/v1/supplier/services', ['service_ids' => [$service->id]])->assertOk();
         $area = Area::factory()->create();
         $this->actingAs($this->supplier)->putJson('/api/v1/supplier/areas', ['area_ids' => [$area->id]])->assertOk();
+        $this->actingAs($this->supplier)->putJson('/api/v1/supplier/bank-account', [
+            'bank_name' => 'Test Bank', 'account_holder' => 'Ahmad Cool Services', 'account_number' => '1234567890',
+        ])->assertOk();
     }
 
     public function test_company_requires_ssm_number(): void
@@ -45,7 +48,7 @@ class SupplierOnboardingTest extends TestCase
     {
         $this->actingAs($this->supplier)->postJson('/api/v1/supplier/profile/submit')
             ->assertUnprocessable()
-            ->assertJsonPath('missing', ['business_name', 'business_type', 'contact_name', 'services', 'areas']);
+            ->assertJsonPath('missing', ['business_name', 'business_type', 'contact_name', 'services', 'areas', 'bank_account']);
     }
 
     public function test_complete_profile_is_submitted_for_review(): void

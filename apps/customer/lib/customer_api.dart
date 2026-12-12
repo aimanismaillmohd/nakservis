@@ -54,9 +54,11 @@ class BookingApi {
     return Booking.fromJson(unwrapData(json) as Map<String, dynamic>);
   }
 
-  Future<Booking> approveQuotation(String bookingId, String quotationId) async => Booking.fromJson(
-      unwrapData(await _api.post('/customer/bookings/$bookingId/quotations/$quotationId/approve', {}))
-          as Map<String, dynamic>);
+  /// Starts paying a quotation; returns the checkout page to open. The quotation is approved once paid.
+  Future<String> payQuotation(String bookingId, String quotationId, PaymentMethod method) async {
+    final json = await _api.post('/customer/bookings/$bookingId/quotations/$quotationId/pay', {'method': method.name});
+    return (unwrapData(json) as Map<String, dynamic>)['checkout_url'] as String;
+  }
 
   Future<Booking> declineQuotation(String bookingId, String quotationId, {String? reason}) async {
     final json = await _api.post('/customer/bookings/$bookingId/quotations/$quotationId/decline', {

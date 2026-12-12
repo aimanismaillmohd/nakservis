@@ -14,7 +14,7 @@ be made usable end to end, in auto mode, and has not yet chosen a payment provid
 | Quotations | Lines of description × quantity × price each, in sen (RM 1 = 100 sen) so there are no rounding errors. Up to 20 lines, RM 50,000 total, 5 quotations per booking. A new quotation replaces one not yet answered. After a decline the supplier can send a revised one. None after approval |
 | Starting | Only with an approved quotation. No date check: supplier and customer may agree another day by phone |
 | Cancelling | Customers can cancel until work starts. After that only an admin can (disputes); a pending quotation is withdrawn on cancel |
-| Payment | **No online payment yet.** The customer pays the approved total directly to the supplier (cash or bank transfer); the app records it as `final_amount_sen` when the job is done. **No commission** is collected until a payment provider is chosen |
+| Payment | **Replaced by ADR 0007:** all payment in the app by FPX or Touch 'n Go; no cash |
 | Reviews | One per completed booking, by its customer. The supplier sees their average and count; admins see it on the supplier page. Not used in matching yet |
 | Updates | No push notifications yet: the customer's booking screen checks every 20 seconds and the supplier's job screen every 30 seconds while open |
 

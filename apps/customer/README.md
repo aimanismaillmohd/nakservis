@@ -14,8 +14,8 @@ Flutter app for customers. Sprint 1 screens:
 | Service details | Description and **Book this service** |
 | Book a service | District (searchable, by state; districts not open yet show "Coming soon" and cannot be chosen), address, preferred date (tomorrow to 14 days ahead), note for the supplier |
 | Booking details | Status (finding a supplier / confirmed / no supplier / cancelled), supplier name and phone once confirmed, cancel. Checks for a supplier every 20 seconds |
-| Quotation | Lines and total from the supplier; **Approve** or **Decline** (with reason). Nothing is charged before approval |
-| Job done | Amount to pay the supplier directly (cash or transfer), then a 1–5 star rating with comment |
+| Quotation | Lines and total from the supplier; **Pay** in the app by FPX online banking or Touch 'n Go eWallet (paying approves it), or **Decline** (with reason). No cash |
+| Job done | Payment receipt (NAKservis! pays the supplier), then a 1–5 star rating with comment |
 | My bookings | All bookings; open ones (and finished ones not yet rated) also show on Home |
 | Account | Profile summary, edit profile, sign out |
 
@@ -50,4 +50,4 @@ customer's search, and the offline launch screen, against a fake API.
 
 ## Not in Sprint 1
 - App text is English only; the language choice is saved for SMS and notifications. Full Bahasa Melayu text comes later.
-- In-app payment (needs a payment provider). Push notifications (needs Firebase).
+- Real FPX / Touch 'n Go payments need a payment gateway account; until then a local **test payment page** opens. Push notifications (needs Firebase).

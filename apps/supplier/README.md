@@ -13,9 +13,10 @@ Flutter app for suppliers. Sprint 1 covers signing up and getting verified:
 | Invitations (dashboard, once verified) | Bookings offered to you, with time left (2 hours each). Open one to see the job and your hours that day, then **Accept and choose visit time** or **Decline** |
 | Jobs | Open jobs with address and customer name and phone. **Write quotation** (lines × quantity × price, note), revise it, **Start job** once approved, **Mark job as done**; then the amount to collect and the customer's rating. Past jobs list |
 | Rating | Average stars and review count on the dashboard |
+| Bank account for payouts | Required to submit. Customers pay in the app; NAKservis! transfers your earnings (minus commission) within 3 working days of the job being done. Each finished job shows the payout and when it was paid |
 | Weekly working hours | Time ranges per day, Monday first; "Copy Monday's hours to Tue–Fri"; overlaps and end-before-start are flagged before saving |
 
-Submitting needs business details, at least one service and at least one area. Working hours are optional to submit, but you are only offered bookings on days you work.
+Submitting needs business details, at least one service, at least one area and a bank account. Working hours are optional to submit, but you are only offered bookings on days you work.
 
 ## Run it
 
@@ -41,4 +42,4 @@ identity fields, a rejected supplier re-submitting, and the hours overlap rules,
 
 ## Not in Sprint 1
 - Verification documents (MyKad, SSM certificate): waiting on the PDPA review.
-- In-app payment and earnings reports (need a payment provider). Push notifications for new invitations (need Firebase): keep the app open or check it regularly.
+- Earnings reports. Push notifications for new invitations (need Firebase): keep the app open or check it regularly.

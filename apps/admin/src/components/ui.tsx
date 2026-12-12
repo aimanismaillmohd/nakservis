@@ -41,6 +41,11 @@ const tones: Record<string, string> = {
   in_progress: "bg-[#EAF0F6] text-[#1F3A52]",
   completed: "bg-[#E6F3F0] text-[#075C4C]",
   replaced: "bg-[#EEF1F3] text-[#3D4F5C]",
+  paid: "bg-[#E6F3F0] text-[#075C4C]",
+  failed: "bg-[#FEF3F2] text-[#912018]",
+  refund_due: "bg-[#FDF1D8] text-[#7A4F00]",
+  refunded: "bg-[#EEF1F3] text-[#3D4F5C]",
+  due: "bg-[#FDF1D8] text-[#7A4F00]",
   no_supplier: "bg-[#FEF3F2] text-[#912018]",
   cancelled: "bg-[#EEF1F3] text-[#3D4F5C]",
   declined: "bg-[#FEF3F2] text-[#912018]",
@@ -53,6 +58,7 @@ export const statusLabels: Record<string, string> = {
   matching: "Finding supplier",
   no_supplier: "No supplier",
   in_progress: "In progress",
+  refund_due: "Refund due",
   pending: "Waiting",
 };
 
@@ -80,6 +86,8 @@ export function formatDay(ymd: string | null | undefined): string {
   return new Intl.DateTimeFormat("en-MY", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
     .format(new Date(Date.UTC(y, m - 1, d)));
 }
+
+export const paymentMethods: Record<string, string> = { fpx: "FPX online banking", tng: "Touch 'n Go eWallet" };
 
 /** Sen → `RM 1,234.50`. */
 export function formatRM(sen: number | null | undefined): string {

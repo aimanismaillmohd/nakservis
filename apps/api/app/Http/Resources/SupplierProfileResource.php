@@ -31,6 +31,12 @@ class SupplierProfileResource extends JsonResource
                 'count' => (int) $this->reviews_count,
             ]),
             'phone' => $this->whenLoaded('user', fn () => $this->user->phone),
+            // Masked everywhere except the admin payouts list (PayoutResource).
+            'bank_account' => $this->bank_name ? [
+                'bank_name' => $this->bank_name,
+                'account_holder' => $this->bank_account_holder,
+                'account_number_last4' => substr((string) $this->bank_account_number, -4),
+            ] : null,
         ];
     }
 }

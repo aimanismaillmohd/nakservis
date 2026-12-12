@@ -65,6 +65,35 @@ class BookingResource extends JsonResource
                 'comment' => $this->review->comment,
                 'created_at' => $this->review->created_at?->toIso8601String(),
             ] : null),
+            'payment' => $this->whenLoaded('payments', function () use ($role) {
+                // The payment that counts (paid or being refunded), else the latest attempt.
+                $p = $this->payments->first(fn ($p) => in_array($p->status->value, ['paid', 'refund_due', 'refunded'], true))
+                    ?? $this->payments->first();
+
+                return $p ? [
+                    'id' => $p->id,
+                    'status' => $p->status->value,
+                    'method' => $p->method,
+                    'amount_sen' => $p->amount_sen,
+                    'paid_at' => $p->paid_at?->toIso8601String(),
+                    'failure_reason' => $p->failure_reason,
+                    'checkout_url' => $role === 'customer' && $p->status->value === 'pending' ? $p->checkout_url : null,
+                    'refund_reference' => $role === 'admin' ? $p->refund_reference : null,
+                ] : null;
+            }),
+            'payout' => $this->when(
+                in_array($role, ['supplier', 'admin'], true) && $this->relationLoaded('payout'),
+                fn () => $this->payout ? [
+                    'id' => $this->payout->id,
+                    'status' => $this->payout->status,
+                    'gross_sen' => $this->payout->gross_sen,
+                    'commission_sen' => $this->payout->commission_sen,
+                    'net_sen' => $this->payout->net_sen,
+                    'due_by' => $this->payout->due_by?->format('Y-m-d'),
+                    'paid_at' => $this->payout->paid_at?->toIso8601String(),
+                    'reference' => $this->payout->reference,
+                ] : null,
+            ),
             'final_amount_sen' => $this->final_amount_sen,
             'created_at' => $this->created_at?->toIso8601String(),
             'accepted_at' => $this->accepted_at?->toIso8601String(),
