@@ -204,4 +204,16 @@ class PaymentTest extends TestCase
         $raw = DB::table('supplier_profiles')->where('id', $this->supplier->id)->value('bank_account_number');
         $this->assertStringNotContainsString('9988776655', $raw);
     }
+
+    public function test_supplier_receives_75_percent_by_default(): void
+    {
+        $this->assertSame(25.0, config('payments.commission_percent'));
+        $this->notify($this->startPayment()->json('data.payment_id'), 'paid', 'FPX-75');
+        $this->actingAs($this->supplierUser)->postJson("/api/v1/supplier/jobs/{$this->bookingId}/start")->assertOk();
+        $this->actingAs($this->supplierUser)->postJson("/api/v1/supplier/jobs/{$this->bookingId}/complete")
+            ->assertOk()
+            ->assertJsonPath('data.payout.gross_sen', 30000)
+            ->assertJsonPath('data.payout.commission_sen', 7500)
+            ->assertJsonPath('data.payout.net_sen', 22500);
+    }
 }

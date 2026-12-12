@@ -26,11 +26,13 @@ export default async function SupplierPage({ params }: PageProps<"/suppliers/[id
     ["Business type", s.business_type === "company" ? "Company (Sdn Bhd / enterprise)" : s.business_type === "individual" ? "Individual" : null],
     ["SSM number", s.ssm_number],
     ["Contact person", s.contact_name],
+    ["Team size (manpower)", s.team_size ? `${s.team_size} worker${s.team_size === 1 ? "" : "s"}` : "Not given yet"],
     ["Phone", s.phone],
     ["Coverage notes", s.service_area],
     ["About", s.bio],
     ["Submitted", formatDate(s.submitted_at)],
     ["Verified", formatDate(s.verified_at)],
+    ["Payout share", s.payout_percent === undefined ? null : `${s.payout_percent}% to the supplier, ${100 - s.payout_percent}% NAKservis commission`],
     ["Bank account", s.bank_account ? `${s.bank_account.bank_name} ····${s.bank_account.account_number_last4} (${s.bank_account.account_holder})` : "Not added"],
     ["Customer rating", s.rating?.count ? `${s.rating.average?.toFixed(1)} / 5 from ${s.rating.count} review${s.rating.count === 1 ? "" : "s"}` : "No reviews yet"],
   ];

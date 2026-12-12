@@ -233,7 +233,11 @@ void main() {
         };
 
     test('lists missing required details (company needs SSM; service area is optional now)', () {
-      expect(SupplierProfile.fromJson(base()).missingDetails, ['ssm_number']);
+      expect(SupplierProfile.fromJson(base()).missingDetails, ['ssm_number', 'team_size']);
+      final p = SupplierProfile.fromJson({...base(), 'ssm_number': '201901098765', 'team_size': 4, 'payout_percent': 75});
+      expect(p.missingDetails, isEmpty);
+      expect(p.teamSize, 4);
+      expect(p.payoutPercent, 75);
     });
 
     test('parses status rules and availability', () {

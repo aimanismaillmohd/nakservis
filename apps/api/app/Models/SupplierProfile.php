@@ -16,7 +16,7 @@ class SupplierProfile extends Model
     public const IDENTITY_FIELDS = ['business_name', 'business_type', 'ssm_number'];
 
     protected $fillable = [
-        'user_id', 'business_name', 'business_type', 'ssm_number', 'contact_name', 'service_area', 'bio',
+        'user_id', 'business_name', 'business_type', 'ssm_number', 'contact_name', 'service_area', 'bio', 'team_size',
     ];
 
     protected $hidden = ['bank_account_number'];

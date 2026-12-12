@@ -11,8 +11,8 @@ return [
         'tng' => "Touch 'n Go eWallet",
     ],
 
-    // NAKservis! commission on each job, in percent of the paid amount. Owner to decide (ADR 0007).
-    'commission_percent' => (float) env('PLATFORM_COMMISSION_PERCENT', 0),
+    // NAKservis! commission on each job, in percent of the paid amount: 25 %, so the supplier receives 75 % (ADR 0007).
+    'commission_percent' => (float) env('PLATFORM_COMMISSION_PERCENT', 25),
 
     // Suppliers are paid by bank transfer within this many working days of the job being done.
     'payout_working_days' => (int) env('PAYOUT_WORKING_DAYS', 3),

@@ -19,6 +19,7 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
   late final TextEditingController _contact;
   late final TextEditingController _area;
   late final TextEditingController _bio;
+  late final TextEditingController _team;
   String? _type;
   Map<String, String?> _fieldErrors = {};
   String? _error;
@@ -34,12 +35,13 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
     _contact = TextEditingController(text: _initial?.contactName ?? services.session.user?.name ?? '');
     _area = TextEditingController(text: _initial?.serviceArea ?? '');
     _bio = TextEditingController(text: _initial?.bio ?? '');
+    _team = TextEditingController(text: _initial?.teamSize?.toString() ?? '');
     _type = _initial?.businessType;
   }
 
   @override
   void dispose() {
-    for (final c in [_businessName, _ssm, _contact, _area, _bio]) {
+    for (final c in [_businessName, _ssm, _contact, _area, _bio, _team]) {
       c.dispose();
     }
     super.dispose();
@@ -70,6 +72,7 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
         contactName: _contact.text.trim(),
         serviceArea: _area.text.trim(),
         bio: _bio.text,
+        teamSize: int.parse(_team.text.trim()),
       );
       services.profile.set(profile);
       final user = services.session.user;
@@ -182,6 +185,24 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
                   errorText: _fieldErrors['contact_name'],
                 ),
                 validator: (v) => _required(v, 'Enter the contact person.'),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _team,
+                keyboardType: TextInputType.number,
+                maxLength: 3,
+                decoration: InputDecoration(
+                  labelText: 'Team size (workers)',
+                  hintText: 'e.g. 3',
+                  helperText: 'How many people can do jobs, including you. NAKservis! uses this to plan bigger jobs.',
+                  helperMaxLines: 2,
+                  counterText: '',
+                  errorText: _fieldErrors['team_size'],
+                ),
+                validator: (v) {
+                  final n = int.tryParse((v ?? '').trim());
+                  return (n == null || n < 1 || n > 500) ? 'Enter a number from 1 to 500.' : null;
+                },
               ),
               const SizedBox(height: 16),
               TextFormField(

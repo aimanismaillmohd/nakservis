@@ -209,6 +209,8 @@ class SupplierProfile {
     this.contactName,
     this.serviceArea,
     this.bio,
+    this.teamSize,
+    this.payoutPercent,
     this.submittedAt,
     this.verifiedAt,
     this.rejectionReason,
@@ -229,6 +231,8 @@ class SupplierProfile {
         contactName: json['contact_name'] as String?,
         serviceArea: json['service_area'] as String?,
         bio: json['bio'] as String?,
+        teamSize: json['team_size'] as int?,
+        payoutPercent: json['payout_percent'] as num?,
         submittedAt: DateTime.tryParse(json['submitted_at'] as String? ?? ''),
         verifiedAt: DateTime.tryParse(json['verified_at'] as String? ?? ''),
         rejectionReason: json['rejection_reason'] as String?,
@@ -260,6 +264,12 @@ class SupplierProfile {
   final String? contactName;
   final String? serviceArea;
   final String? bio;
+
+  /// How many workers the business has for jobs, including the owner.
+  final int? teamSize;
+
+  /// The supplier's share of each payment, e.g. 75 (suppliers and admins only).
+  final num? payoutPercent;
   final DateTime? submittedAt;
   final DateTime? verifiedAt;
   final String? rejectionReason;
@@ -275,6 +285,7 @@ class SupplierProfile {
         if (_blank(businessType)) 'business_type',
         if (businessType == 'company' && _blank(ssmNumber)) 'ssm_number',
         if (_blank(contactName)) 'contact_name',
+        if (teamSize == null) 'team_size',
       ];
 
   static bool _blank(String? v) => v == null || v.trim().isEmpty;

@@ -31,6 +31,7 @@ class SupplierApi {
     required String contactName,
     required String serviceArea,
     String? bio,
+    required int teamSize,
   }) async {
     final json = await _api.put('/supplier/profile', {
       'business_name': businessName,
@@ -39,6 +40,7 @@ class SupplierApi {
       'contact_name': contactName,
       'service_area': serviceArea,
       'bio': (bio == null || bio.trim().isEmpty) ? null : bio.trim(),
+      'team_size': teamSize,
     });
     return SupplierProfile.fromJson(unwrapData(json) as Map<String, dynamic>);
   }

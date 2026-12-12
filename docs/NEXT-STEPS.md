@@ -38,8 +38,8 @@
    - **Firebase** project for push notifications (step 8).
    - **Apple Developer and Google Play** accounts, plus Xcode and the Android SDK on a Mac, to build and publish the phone apps.
      Until then the apps run in a browser (see "Run it on your Mac").
-   - **Payment gateway** merchant account offering **both FPX and Touch 'n Go eWallet**, plus your **commission rate**
-     (today 0 %). Steps in ADR 0007.
+   - **Payment gateway** merchant account offering **both FPX and Touch 'n Go eWallet**. Steps in ADR 0007.
+     (Commission is set: 25 % NAKservis!, 75 % supplier.)
    - The **PDPA review** of contact sharing and supplier documents.
 
 ## Decisions only you can make
@@ -47,7 +47,7 @@
 - Can one phone number be **both** customer and supplier? (Now: no.)
 - Supplier **documents** (MyKad, SSM certificate) need a PDPA review before collecting them.
 - **Contact sharing (PDPA):** after a supplier accepts, customer and supplier see each other's phone number, and the supplier sees the address. Confirm this in the PDPA review.
-- Payment gateway and commission rate (in-app payment is built; it runs on a test page until then).
+- Payment gateway (in-app payment is built, with 25 % commission; it runs on a test page until then).
 - Which districts to **open next** (admin Areas page; each shows how many approved suppliers cover it). The Sabah and Sarawak district lists should be checked against the current gazettes.
 - Bahasa Melayu text for the apps: who writes the translations? (The app is English for now; the language choice is saved.)
 - To try the apps on a real iPhone/Android simulator you need **Xcode** (App Store, ~15 GB) or **Android Studio**. The browser preview works without them.

@@ -248,6 +248,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                 ],
+                if (profile.teamSize == null) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    color: NakColors.amberTint,
+                    child: ListTile(
+                      leading: const Icon(Icons.groups_outlined, color: NakColors.amberText),
+                      title: const Text(
+                        'Add your team size',
+                        style: TextStyle(color: NakColors.amberText, fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: const Text(
+                        'Tell us how many workers you have for jobs.',
+                        style: TextStyle(color: NakColors.amberText),
+                      ),
+                      trailing: const Icon(Icons.chevron_right, color: NakColors.amberText),
+                      onTap: () => _open(const BusinessProfileScreen()),
+                    ),
+                  ),
+                ],
                 if (approved && areaCount == 0) ...[
                   const SizedBox(height: 12),
                   const ErrorNotice('Choose the areas you cover below, or you will not receive any bookings.'),
@@ -297,7 +316,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 _ChecklistTile(
                   icon: Icons.storefront_outlined,
                   title: 'Business details',
-                  subtitle: detailsDone ? (profile.businessName ?? '') : 'Name, type and contact person',
+                  subtitle: detailsDone
+                      ? '${profile.businessName ?? ''} · ${profile.teamSize} ${profile.teamSize == 1 ? 'worker' : 'workers'}'
+                      : 'Name, type, contact person and team size',
                   done: detailsDone,
                   onTap: () => _open(const BusinessProfileScreen()),
                 ),
@@ -366,6 +387,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
 const _fieldLabels = {
   'business_name': 'business name',
+  'team_size': 'team size',
   'business_type': 'business type',
   'ssm_number': 'SSM number',
   'contact_name': 'contact person',

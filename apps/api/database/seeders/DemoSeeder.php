@@ -38,7 +38,7 @@ class DemoSeeder extends Seeder
             );
             $profile = $user->supplierProfile()->firstOrCreate([], [
                 'business_name' => $business, 'contact_name' => $contact, 'service_area' => $area,
-                'business_type' => $type, 'ssm_number' => $ssm,
+                'business_type' => $type, 'ssm_number' => $ssm, 'team_size' => [3, 1, 6, 2][$i],
             ]);
             $profile->forceFill([
                 'verification_status' => $status,

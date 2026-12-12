@@ -26,8 +26,8 @@ class SupplierOnboardingTest extends TestCase
     {
         $this->actingAs($this->supplier)->putJson('/api/v1/supplier/profile', [
             'business_name' => 'Ahmad Cool Services', 'business_type' => 'company', 'ssm_number' => '202301012345',
-            'contact_name' => 'Ahmad', 'service_area' => 'Kuala Lumpur',
-        ])->assertOk();
+            'contact_name' => 'Ahmad', 'service_area' => 'Kuala Lumpur', 'team_size' => 4,
+        ])->assertOk()->assertJsonPath('data.team_size', 4)->assertJsonPath('data.payout_percent', 75);
         $service = Service::factory()->create();
         $this->actingAs($this->supplier)->putJson('/api/v1/supplier/services', ['service_ids' => [$service->id]])->assertOk();
         $area = Area::factory()->create();
@@ -48,7 +48,7 @@ class SupplierOnboardingTest extends TestCase
     {
         $this->actingAs($this->supplier)->postJson('/api/v1/supplier/profile/submit')
             ->assertUnprocessable()
-            ->assertJsonPath('missing', ['business_name', 'business_type', 'contact_name', 'services', 'areas', 'bank_account']);
+            ->assertJsonPath('missing', ['business_name', 'business_type', 'contact_name', 'team_size', 'services', 'areas', 'bank_account']);
     }
 
     public function test_complete_profile_is_submitted_for_review(): void
@@ -101,5 +101,15 @@ class SupplierOnboardingTest extends TestCase
         $this->actingAs($this->supplier)->putJson('/api/v1/supplier/availability', ['slots' => [
             ['day_of_week' => 2, 'start_time' => '15:00', 'end_time' => '09:00'],
         ]])->assertJsonValidationErrors('slots.0.end_time');
+    }
+
+    public function test_team_size_must_be_between_1_and_500(): void
+    {
+        foreach ([0, 501, 'many'] as $bad) {
+            $this->actingAs($this->supplier)->putJson('/api/v1/supplier/profile', ['team_size' => $bad])
+                ->assertUnprocessable()->assertJsonValidationErrors('team_size');
+        }
+        $this->actingAs($this->supplier)->putJson('/api/v1/supplier/profile', ['team_size' => 12])
+            ->assertOk()->assertJsonPath('data.team_size', 12);
     }
 }

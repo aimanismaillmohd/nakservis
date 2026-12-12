@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\UserRole;
 use App\Models\SupplierProfile;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -19,6 +20,12 @@ class SupplierProfileResource extends JsonResource
             'contact_name' => $this->contact_name,
             'service_area' => $this->service_area,
             'bio' => $this->bio,
+            'team_size' => $this->team_size,
+            // The supplier's share of each payment (ADR 0007); shown to suppliers and admins only.
+            'payout_percent' => $this->when(
+                in_array($request->user()?->role, [UserRole::Supplier, UserRole::Admin], true),
+                fn () => 100 - config('payments.commission_percent'),
+            ),
             'verification_status' => $this->verification_status->value,
             'submitted_at' => $this->submitted_at?->toIso8601String(),
             'verified_at' => $this->verified_at?->toIso8601String(),

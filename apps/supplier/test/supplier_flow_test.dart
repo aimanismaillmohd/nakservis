@@ -54,17 +54,22 @@ class FakeApi {
 
   List<Map<String, dynamic>> get myServices => catalogue.where((s) => serviceIds.contains(s['id'])).toList();
   List<Map<String, dynamic>> get myAreas => areas.where((a) => areaIds.contains(a['id'])).toList();
-  Map<String, dynamic> get fullProfile =>
-      {...profile, 'services': myServices, 'availability': slots, 'areas': myAreas, 'bank_account': bank};
+  Map<String, dynamic> get fullProfile => {
+    ...profile,
+    'services': myServices,
+    'availability': slots,
+    'areas': myAreas,
+    'bank_account': bank,
+  };
   Map<String, dynamic> get user => {
-        'id': 'u1',
-        'name': profile['contact_name'],
-        'phone': '+60198887766',
-        'email': null,
-        'role': 'supplier',
-        'status': 'active',
-        'supplier_profile': profile,
-      };
+    'id': 'u1',
+    'name': profile['contact_name'],
+    'phone': '+60198887766',
+    'email': null,
+    'role': 'supplier',
+    'status': 'active',
+    'supplier_profile': profile,
+  };
 
   Map<String, dynamic>? lastQuoteBody;
 
@@ -156,7 +161,13 @@ class FakeApi {
             ...jobs.first,
             'status': 'completed',
             'final_amount_sen': total,
-            'payout': {'status': 'due', 'gross_sen': total, 'commission_sen': 0, 'net_sen': total, 'due_by': '2026-12-15'},
+            'payout': {
+              'status': 'due',
+              'gross_sen': total,
+              'commission_sen': 0,
+              'net_sen': total,
+              'due_by': '2026-12-15',
+            },
           },
         ];
         return ok({'data': jobs.first});
@@ -251,7 +262,12 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'Business name'), 'Ahmad Cool Services');
     await tester.enterText(find.widgetWithText(TextFormField, 'SSM registration number'), '202401012345');
     await tester.enterText(find.widgetWithText(TextFormField, 'Contact person'), 'Ahmad Zaki');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Team size (workers)'), '0');
     await tapVisible(tester, find.text('Save'));
+    expect(find.text('Enter a number from 1 to 500.'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Team size (workers)'), '4');
+    await tapVisible(tester, find.text('Save'));
+    expect(fake.profile['team_size'], 4);
     expect(fake.profile['business_type'], 'company');
     expect(fake.profile['ssm_number'], '202401012345');
     expect(find.text('Ahmad Zaki'), findsOneWidget, reason: 'header shows the contact name');
@@ -328,6 +344,7 @@ void main() {
         'business_type': 'individual',
         'contact_name': 'Ahmad Zaki',
         'service_area': 'Kuala Lumpur',
+        'team_size': 2,
         'verification_status': 'rejected',
         'rejection_reason': 'Business name does not match your IC.',
       })
@@ -348,6 +365,8 @@ void main() {
         'business_name': 'Ahmad Cool Services',
         'business_type': 'individual',
         'contact_name': 'Ahmad Zaki',
+        'team_size': 2,
+        'payout_percent': 75,
         'verification_status': 'approved',
       })
       ..serviceIds = {'s2'}
@@ -401,9 +420,17 @@ void main() {
     await tapVisible(tester, find.text('Add item'));
     await tester.enterText(find.widgetWithText(TextFormField, 'Description').last, 'Gas top-up');
     await tester.enterText(find.widgetWithText(TextFormField, 'Price each (RM)').last, '80.50');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Note for the customer (optional)'), 'Includes transport.');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Note for the customer (optional)'),
+      'Includes transport.',
+    );
     await tester.pumpAndSettle();
     expect(find.text('RM 320.50'), findsOneWidget);
+    expect(
+      find.text('You receive RM 240.37 (75%) after the job is done'),
+      findsOneWidget,
+      reason: 'same rounding as the API',
+    );
     await tapVisible(tester, find.text('Send quotation'));
     await tapVisible(tester, find.widgetWithText(TextButton, 'Send'));
     expect(fake.lastQuoteBody, {
@@ -441,8 +468,11 @@ void main() {
     await tapVisible(tester, find.text('Mark job as done'));
     expect(find.textContaining('already paid RM 320.50 in the app'), findsOneWidget);
     await tapVisible(tester, find.text('Job is done'));
-    await tester.scrollUntilVisible(find.textContaining('will transfer RM 320.50 to your bank by Tue, 15 Dec 2026'), 300,
-        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.textContaining('will transfer RM 320.50 to your bank by Tue, 15 Dec 2026'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -466,6 +496,8 @@ void main() {
         'business_name': 'Johor Cool',
         'business_type': 'individual',
         'contact_name': 'Faiz',
+        'team_size': 2,
+        'payout_percent': 75,
         'verification_status': 'approved',
       })
       ..serviceIds = {'s2'}

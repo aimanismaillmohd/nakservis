@@ -64,6 +64,8 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
     super.dispose();
   }
 
+  late final num? _payoutPercent = AppServices.of(context).profile.profile?.payoutPercent;
+
   int get _total => _lines.fold(0, (sum, l) => sum + (l.qty ?? 0) * (l.priceSen ?? 0));
 
   Future<void> _send() async {
@@ -210,6 +212,17 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
                   Text(formatRinggit(_total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
                 ],
               ),
+              if (_payoutPercent != null && _total > 0) ...[
+                const SizedBox(height: 2),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    'You receive ${formatRinggit(_total - (_total * (100 - _payoutPercent) / 100).round())} (${_payoutPercent.toStringAsFixed(0)}%) '
+                    'after the job is done',
+                    style: const TextStyle(color: NakColors.muted, fontSize: 12),
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
               PrimaryButton(label: 'Send quotation', loading: _sending, onPressed: _send),
             ],
